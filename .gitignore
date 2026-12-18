@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.amplify/
+amplify_outputs*
+amplifyconfiguration*
+.env*
+.aws/
+*.tsbuildinfo
