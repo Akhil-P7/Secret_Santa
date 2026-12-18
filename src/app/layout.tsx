@@ -1,5 +1,17 @@
-import type { ReactNode } from "react";
+import { Fraunces, Nunito } from "next/font/google";
+import Header from "@/components/Header";
+import "./globals.css";
 
-export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+const fraunces = Fraunces({ subsets: ["latin"], weight: ["600"], variable: "--font-fraunces" });
+const nunito = Nunito({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-nunito" });
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en" className={`${fraunces.variable} ${nunito.variable}`}>
+      <body>
+        <Header />
+        <div className="relative z-10">{children}</div>
+      </body>
+    </html>
+  );
 }

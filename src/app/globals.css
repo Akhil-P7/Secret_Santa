@@ -1,0 +1,36 @@
+@import "tailwindcss";
+
+@theme {
+  /* surfaces */
+  --color-snow: #ffffff;
+  --color-frost: #f4f9fe;
+  --color-ice-100: #e3f1fc;
+  --color-ice-200: #c6e3f8;
+  --color-sky: #7dc3ee;
+  /* brand and text */
+  --color-glacier: #1d6fb8;
+  --color-glacier-deep: #155a96;
+  --color-midnight: #0e2a47;
+  --color-slate: #48627e;
+  /* festive accents (decoration only) */
+  --color-berry: #c62839;
+  --color-star: #e9b949;
+  --color-pine: #1f7a4d;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+
+  --radius-soft: 16px;
+  --shadow-frost: 0 8px 24px rgba(29, 111, 184, 0.08);
+}
+
+body {
+  background: var(--color-snow);
+  color: var(--color-midnight);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-sky);
+  outline-offset: 2px;
+}
