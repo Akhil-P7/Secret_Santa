@@ -2,6 +2,8 @@ import { Fraunces, Nunito } from "next/font/google";
 import Header from "@/components/Header";
 import "./globals.css";
 
+export const metadata = { title: "Secret Santa, Sorted" };
+
 const fraunces = Fraunces({ subsets: ["latin"], weight: ["600"], variable: "--font-fraunces" });
 const nunito = Nunito({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-nunito" });
 

@@ -1,0 +1,13 @@
+.member-area [data-amplify-authenticator] {
+  --amplify-components-authenticator-router-border-color: var(--color-ice-200);
+  --amplify-components-authenticator-router-box-shadow: var(--shadow-frost);
+  --amplify-colors-brand-primary-80: var(--color-glacier);
+  --amplify-colors-brand-primary-90: var(--color-glacier-deep);
+  --amplify-colors-font-primary: var(--color-midnight);
+  --amplify-components-fieldcontrol-border-radius: 12px;
+  --amplify-components-fieldcontrol-border-color: var(--color-ice-200);
+  --amplify-fonts-default-variable: var(--font-nunito);
+}
+.member-area [data-amplify-router] { border-radius: 16px; background: white; }
+.member-area [data-amplify-authenticator] :is(input, button, a) { min-height: 44px; min-width: 44px; }
+.member-area [data-amplify-authenticator] :focus-visible { outline: 3px solid var(--color-sky); outline-offset: 2px; }
