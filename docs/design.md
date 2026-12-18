@@ -111,21 +111,26 @@ No API returns another person’s pairing; the only way to read an assignment is
 
 ## Data model
 
-Eight tables in DynamoDB (Question is a Should-have), defined as Amplify Data models; the secret ones (Assignment, BudgetVote, DeliveryAddress) have no client access at all and are reached only through our Lambda functions.
+CDK defines eight on-demand DynamoDB tables with default encryption at rest. Only Lambda roles have application access to the tables. Every client call goes through an authenticated Amplify Data operation. Each handler gets the caller’s `sub` from Cognito, validates input and checks active membership before reading group data. Organiser operations also compare the caller’s `sub` with `Group.organiserId`. Creating a group, following an invitation and listing one’s own groups start with the authenticated identity alone.
 
-| Entity | Key fields | Who can access directly |
-| --- | --- | --- |
-| Group | id, name, organiserId, status (OPEN / DRAWN / REVEALED), budgetMinInr, budgetMaxInr, budgetInr (set at lock), lockAt, revealAt, exchangeMode (SHIP / IN\_PERSON), inviteCode, version, drawId | Members read; changes only via functions |
-| Membership | groupId, userId, displayName, status (ACTIVE / LEFT), giftReceived | Owner edits own row; members read names only |
-| Wish | groupId, userId, rank (1–3), title, priceInr, url, productId (parsed from Amazon links), notes, lockedBySanta | Owner only; the Santa reads through a function |
-| DeliveryAddress | groupId, userId, recipientName, line1, line2, landmark, city, state, pinCode, expiresAt (TTL = reveal + 7 days) | Functions only; owner writes own, Santa reads after draw |
-| Exclusion | groupId, giverId, receiverId, both ways (yes/no) | Organiser only |
-| Assignment | groupId, giverId, receiverId, drawId, giftStatus (ASSIGNED / BOUGHT / SENT), chosenWishId | Functions only |
-| BudgetVote | groupId, userId, amountInr | Functions only (writes own vote via function) |
-| Question (Should) | groupId, receiverId, giverId, direction, text, answer | Functions only; giver hidden from receiver |
+| Entity | Partition key | Sort key | Other attributes | Access through functions |
+| --- | --- | --- | --- | --- |
+| Group | id | — | name, organiserId, status (OPEN / DRAWN / REVEALED), budgetMinInr, budgetMaxInr, budgetInr, lockAt, revealAt, exchangeMode (SHIP / IN_PERSON), inviteCode, version, drawId | Members read their group. Organisers manage it. |
+| Membership | groupId | userId | displayName, status (ACTIVE / LEFT), giftReceived. The `byUser` index uses userId as partition key. | Members see names. Owners edit their display name. Lifecycle changes use dedicated operations. |
+| Wish | groupId | `userId#rank` | userId, rank (1–3), title, priceInr, url, productId, notes, lockedBySanta | Owners manage their own wishes. After draw the assigned Santa sees only eligible wishes. |
+| Exclusion | groupId | `giverId#receiverId` | giverId, receiverId, bothWays | Organisers manage the list. Any later member view must filter to rules involving the caller. |
+| Assignment | groupId | giverId | receiverId, drawId, giftStatus (ASSIGNED / BOUGHT / SENT), chosenWishId | The caller sees only their giftee and, at reveal, their Santa. |
+| BudgetVote | groupId | userId | amountInr | Each member votes privately. Summaries expose counts before lock and the final budget afterwards. |
+| DeliveryAddress | groupId | userId | recipientName, line1, line2, landmark, city, state, pinCode, expiresAt | Owner and assigned Santa after draw in shipping groups. TTL uses Unix seconds seven days after reveal. |
+| Question (Should) | groupId | id | receiverId, giverId, direction, text, answer | Only the matched participants. Hide the giver’s identity from the receiver. |
 
-**Functions (custom queries and mutations, one Lambda each or one router)**
+Sandbox tables are deleted with their stack. Branch deployments retain tables, including on `main`. The composite sort key values join the listed fields with a literal `#`.
 
+**Functions (authenticated custom queries and mutations)**
+
+- `createGroup`, `getGroup`, `listMyGroups`, `listGroupMembers` and `updateDisplayName` cover group setup and membership. The byUser index supplies the caller’s groups.
+- `listMyWishes` lists the caller’s wishes. Organisers use `listExclusions`, `addExclusion` and `removeExclusion`.
+- `listQuestions`, `askQuestion` and `answerQuestion` are Should-have stubs. The eventual handlers must derive participants from the draw.
 - `joinGroup(inviteCode)` — adds Membership only while Open and before lockAt; after lock, creates a join request the organiser can approve (triggers a repair).
 - `castBudgetVote(groupId, amount)` — only while Open and inside the range; `getBudgetSummary(groupId)` — vote count before lock, final budget after.
 - `saveAddress(groupId, address)` — own address only; editable until the Santa marks the gift sent.
@@ -180,12 +185,12 @@ Six managed AWS services, all serverless, so nothing runs (or costs) when nobody
 
 *Diagram: Pairings are only read and written by Lambda functions (architecture · 6 AWS parts)*
 
-The app talks only to the Amplify Data API. Plain data (groups, wishes) is read through per-model access rules; anything secret goes through a Lambda function, which checks who is calling before touching Assignment, BudgetVote or DeliveryAddress.
+The app calls authenticated Amplify Data queries and mutations. Each Lambda checks the caller access before returning data or making a change.
 
 **Implementation notes**
 
 - Amplify Gen 2 (TypeScript) for everything: `amplify/auth`, `amplify/data`, `amplify/functions`.
-- Functions need direct DynamoDB access for transactions: pass table names and grant permissions in `amplify/backend.ts` from the data resource’s tables.
+- Functions need direct DynamoDB access for transactions: pass table names and grant permissions in `amplify/backend.ts` from the CDK stack in `amplify/data/tables.ts`.
 - `createGroup` also creates one EventBridge Scheduler one-time schedule (`at(lockAt)`) that calls `runDraw`; the function’s role needs permission to create schedules and pass the scheduler’s role.
 - DeliveryAddress has a DynamoDB time-to-live attribute (`expiresAt`), so addresses delete themselves after reveal without a cleanup job. DynamoDB already encrypts data at rest; never log address fields.
 - Every developer runs their own `npx ampx sandbox` in the team account; `main` deploys to Amplify Hosting.

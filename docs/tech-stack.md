@@ -14,7 +14,7 @@ TypeScript end to end: a Next.js 15 app on Amplify Hosting, an Amplify Gen 2 bac
 | Animation | Motion (formerly Framer Motion) + a canvas snowfall | Gift-unwrap reveal, snow |
 | Forms and validation | React Hook Form + Zod | Wish, address and group forms; same Zod schemas re-checked in functions |
 | Sign-in | Cognito email and password via Amplify Auth | The default Cognito sender verifies email at sign-up. Returning members sign in with their password. |
-| API | AWS AppSync via Amplify Data (GraphQL) | One typed API for models and custom functions |
+| API | AWS AppSync via Amplify Data (GraphQL) | One typed API for authenticated custom operations |
 | Business logic | AWS Lambda (Node.js 22) | Draw, repairs, address and vote handling |
 | Database | Amazon DynamoDB | All tables; transactions and time-to-live |
 | Scheduling | Amazon EventBridge Scheduler | Runs the draw at each group’s lock time |
@@ -58,9 +58,9 @@ Amplify Gen 2 defines the whole backend in TypeScript files inside the repo and 
 | Service | How we configure it | Why it fits |
 | --- | --- | --- |
 | Amazon Cognito (`amplify/auth/resource.ts`) | `defineAuth({ loginWith: { email: true } })` with the default Cognito email sender | Judges can register with their own email address, confirm the sign-up code and sign in with a password. |
-| AWS AppSync via Amplify Data (`amplify/data/resource.ts`) | Models with authorisation rules (`allow.owner()`, `allow.authenticated().to(['read'])`); secret models get no client rule; custom queries and mutations backed by functions | Typed client generated for the front end; access rules sit beside the schema |
-| AWS Lambda (`amplify/functions/*`) | `defineFunction` per job: `run-draw`, `my-giftee`, `repair`, `save-address`, `cast-vote`; Node.js 22 runtime | Secret logic runs where users can’t see or change it |
-| Amazon DynamoDB | Tables created by Amplify Data; functions get table names and least-privilege permissions in `amplify/backend.ts`; `expiresAt` set as the time-to-live attribute on DeliveryAddress | Transactions with conditions give us exactly-once draws; TTL deletes addresses |
+| AWS AppSync via Amplify Data (`amplify/data/resource.ts`) | Custom queries and mutations use `allow.authenticated()` and Lambda resolvers | Every application read and write passes through a handler. The schema exposes no model CRUD operations. |
+| AWS Lambda (`amplify/functions/*`) | Node.js 22, one function per operation with shared Zod validation and access checks | Each role gets just the required DynamoDB actions on specific tables or indexes. |
+| Amazon DynamoDB | `amplify/data/tables.ts` defines all eight CDK tables with on-demand billing and default encryption. `amplify/backend.ts` binds names and grants. | `Membership.byUser` supports my groups. `DeliveryAddress.expiresAt` enables TTL. Sandbox teardown destroys tables, while main retains them. |
 | Amazon EventBridge Scheduler | `create-group` creates a one-time `at(...)` schedule whose target is `run-draw`; schedule deletes itself after running | Automatic draw at lock time without a server waiting |
 | AWS Amplify Hosting | Connected to the GitHub repo; builds front end and backend together on push to `main` | One deploy for everything, shareable link for judges |
 
@@ -77,10 +77,10 @@ Eight techniques carry the project’s correctness and privacy; each is small en
 | Graph model of the draw (Hamiltonian cycle, then perfect matching) | `draw.ts` | Every valid draw is possible; impossible ones are explained with Hall’s theorem |
 | Uniform rejection sampling | `draw.ts` | Every valid loop is equally likely: a fair draw |
 | Minimal-change repair | `draw.ts` | A dropout changes 1–2 assignments, so almost nobody is disturbed or told anything |
-| Conditional writes + `TransactWriteItems` | `run-draw`, `repair` | All-or-nothing updates; a draw happens exactly once |
+| Conditional writes + `TransactWriteItems` | `run-draw`, `leave-group`, `remove-member` | All-or-nothing updates; a draw happens exactly once |
 | Optimistic locking (`version` number) | Group row | Two changes at the same moment can’t overwrite each other; the loser retries |
 | Idempotency key (`requestId`) | `run-draw` | Retries and double taps return the same result instead of a new draw |
-| Least-privilege access | Amplify Data rules, function permissions | No API returns someone else’s pairing, vote or address |
+| Least-privilege access | Cognito `sub`, consistent membership and organiser lookups, per-function IAM grants | Group operations require ACTIVE membership. Organiser operations additionally check `organiserId`. Creation, invite entry and listing your own groups use the signed-in identity. |
 | Data minimisation + time-to-live | DeliveryAddress | No phone numbers; addresses delete themselves after reveal |
 
 **Validation at every boundary:** functions re-check every input with the shared Zod schemas (price is a positive whole number of rupees, at most the budget; PIN code is 6 digits; URLs start with `https://`). Never trust the browser’s check alone.
@@ -94,13 +94,14 @@ secret-santa-sorted/
 ├─ amplify/
 │  ├─ backend.ts            # wires everything; table grants, TTL, scheduler permissions
 │  ├─ auth/resource.ts      # Cognito, email and password
-│  ├─ data/resource.ts      # models, access rules, custom queries/mutations
+│  ├─ data/resource.ts      # authenticated custom queries and mutations
+│  ├─ data/tables.ts        # eight CDK tables, index, TTL and retention
 │  └─ functions/
 │     ├─ run-draw/          # resource.ts + handler.ts
 │     ├─ my-giftee/
-│     ├─ repair/
+│     ├─ leave-group/
 │     ├─ save-address/
-│     └─ cast-vote/
+│     └─ cast-budget-vote/
 ├─ shared/
 │  ├─ draw.ts               # the draw engine (already written)
 │  └─ schemas.ts            # Zod schemas used by forms and functions
@@ -141,7 +142,7 @@ Each choice below trades some flexibility for speed; for a short hackathon with 
 | Instead of | We considered | Why not, for this project |
 | --- | --- | --- |
 | Amplify Gen 2 | Plain AWS CDK or AWS SAM | More control, but we would hand-write auth, API and client wiring that Amplify generates |
-| AppSync (GraphQL) | API Gateway + REST | Works well, but loses the generated typed client and per-model access rules |
+| AppSync (GraphQL) | API Gateway + REST | Works well, but loses the generated typed client and custom operation bindings |
 | DynamoDB | Amazon RDS (PostgreSQL) | Relational fits the data, but needs a running database (cost, setup) and has no built-in TTL |
 | EventBridge Scheduler | A cron that scans all groups every minute | Wasteful, and a draw would run up to a minute late |
 | Draw in a Lambda | Draw in the browser | The browser would have to know everyone’s pairing: breaks privacy |
