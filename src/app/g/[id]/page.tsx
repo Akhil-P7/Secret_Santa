@@ -43,7 +43,12 @@ function DrawCard({ group, onDrawn }: { group: Group; onDrawn: () => void }) {
       setOpen(false);
       onDrawn();
     } catch (e) {
-      setError(friendlyMessage(e));
+      // The only invalid input a draw can have is too few people (api.md: 3–50 active members).
+      setError(
+        isApiError(e) && e.code === "VALIDATION"
+          ? "You need at least 3 people to draw names. Share the invite link and try again."
+          : friendlyMessage(e),
+      );
       if (isApiError(e) && e.code === "DRAW_IMPOSSIBLE") requestId.current = newRequestId();
     } finally {
       setBusy(false);
