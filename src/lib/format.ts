@@ -65,3 +65,24 @@ export function inviteUrl(code: string) {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return `${origin}/join/${encodeURIComponent(code)}`;
 }
+
+const STORES: Record<string, string> = {
+  "amazon.in": "Amazon",
+  "amzn.in": "Amazon",
+  "amzn.to": "Amazon",
+  "flipkart.com": "Flipkart",
+  "dl.flipkart.com": "Flipkart",
+  "myntra.com": "Myntra",
+  "nykaa.com": "Nykaa",
+  "ajio.com": "AJIO",
+  "meesho.com": "Meesho",
+};
+
+/** "Amazon", "Flipkart"… for known stores, otherwise "store". */
+export function storeName(url: string) {
+  try {
+    return STORES[new URL(url).hostname.replace(/^www\./, "")] ?? "store";
+  } catch {
+    return "store";
+  }
+}

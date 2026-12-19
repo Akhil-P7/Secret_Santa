@@ -2,6 +2,34 @@
 
 Owner: UI agent, branch `ui`. Newest entries at the top.
 
+## Screens
+
+| # | Screen | Route | Data | State |
+| --- | --- | --- | --- | --- |
+| 1 | Landing | `/` | none | done |
+| 2 | Create group + invite (Copy, WhatsApp) | `/groups/new` | live | done |
+| 3 | Join | `/join/[code]` | live | done |
+| 4 | Group home (run the draw, status, wishes, budget, invite, rules) | `/g/[id]` | live | done |
+| 5 | Wishes + delivery address | `/g/[id]/wishes` | live | done |
+| 6 | Budget vote (on the wishes screen, `#budget`) | `/g/[id]/wishes` | live | done |
+| 7 | Rules (organiser) | `/g/[id]/rules` | live | done |
+| 8 | Members (+ organiser remove, member leave) | `/g/[id]/members` | live | done |
+| 9 | Giftee reveal, wishes, address, checklist, gift status, notice | `/g/[id]/giftee` | live | done |
+| 10 | My groups (+ open an invite code) | `/groups` | live | done |
+| 11 | Reveal day + gift received | `/g/[id]/reveal` | revealSanta mock, markGiftReceived live | done |
+
+"Live" means the screen's operations call the API; verified against the mock in the browser and by typecheck against the deployed schema. Not yet verified end to end with a signed-in account on the deployed site (needs a test login).
+
+## Milestone 2: screens 5–9 and 11 (Sat 19 Dec, night)
+
+- Wishes: ranked cards (max 3), add/edit/remove, 0/100 counter, live over-budget warning ("Group budget: up to ₹X"), store links (https added if missing, http refused), "Your Santa is on it!" lock, list re-read after every save (wish ids change). Budget vote chips + custom amount. Ship groups: address form, no phone, privacy note.
+- Rules: two pickers, "Can't draw each other" switch, list with remove.
+- Members: initials + name only, one group status chip, organiser Remove with a confirm that explains only one or two giftees change; members can leave.
+- Giftee: gift-unwrap reveal per theme.md (rays, wiggle, ribbon, lid, spring card, confetti, Replay; reduced motion = 200 ms fade). Wishes with "Open in store", address with copy, shipping checklist, Bought → Sent with chosen wish, one-time notice kept until dismissed (stored as soon as myGiftee answers).
+- Reveal day: "Your Secret Santa was…" with the same box, countdown before reveal, Gift received.
+
+**Screenshots reviewed** (390 and 1280): wishes (drawn, empty, over-budget, after save), rules, members + remove dialog, giftee (closed, mid-unwrap, card with confetti, full page), reveal (revealed, before reveal day). Fixed: add-wish form wrongly in edit mode, lost repair notice under double fetch, price and link on one line.
+
 ## Milestone 1: data layer, art, shell (Sat 19 Dec, late evening)
 
 **What's in**
