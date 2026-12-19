@@ -2,6 +2,17 @@
 
 Owner: UI agent, local branch `ui`, published to `main` only (rebase first, never force). Newest entries at the top.
 
+## Sun 20 Dec, 02:00 IST: dropout touches only the affected Santas
+
+The e2e run now records every remaining member's My giftee screen (giftee name, wishes, address, gift status; the notice banner excluded) before Aman is removed, then revisits all four afterwards. A member counts as affected when their giftee's name changed. Checks: an affected Santa sees the "Your giftee changed" notice and a fresh box; an unaffected one sees no notice, no fresh box and an identical screen; 1–2 Santas are affected, including Aman's Santa; giftees stay unique and the Priya/Rohan rule still holds.
+
+| Run | Aman's Santa | Affected | Notice shown to | Unchanged screens | Problems |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Rohan | Rohan (Aman → Meera) | Rohan only | Asher, Priya, Meera | 0 |
+| 2 | Meera | Meera (Aman → Priya) | Meera only | Asher, Priya, Rohan | 0 |
+
+Both draws needed only one reassignment. The two-Santa case (when handing Aman's giftee to Aman's Santa would break a rule or make a self-match) did not come up; the same checks cover it.
+
 ## Sun 20 Dec, 01:30 IST: end-to-end demo path against the backend sandbox
 
 Playwright (via `npx`, outside the repo) drove the production build on :3001 against the backend sandbox with five test accounts (Asher organises; Priya, Rohan, Meera and Aman join). Result: **all steps pass**.
