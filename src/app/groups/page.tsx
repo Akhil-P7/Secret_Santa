@@ -103,10 +103,13 @@ export default function GroupsPage() {
     <Screen wide className="pb-16">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <PageTitle title="My groups" subtitle="Every Secret Santa you organise or belong to." />
-        <Link href="/groups/new" className={`${buttonClass()} mb-5`}>
-          <Plus aria-hidden="true" className="size-4" />
-          Create a group
-        </Link>
+        {/* With no groups, the empty state carries the one create button. */}
+        {groups.data?.length !== 0 && (
+          <Link href="/groups/new" className={`${buttonClass()} mb-5`}>
+            <Plus aria-hidden="true" className="size-4" />
+            Create a group
+          </Link>
+        )}
       </div>
       {groups.error ? (
         <ErrorState error={groups.error} onRetry={groups.reload} title="We couldn't load your groups" />
@@ -122,7 +125,7 @@ export default function GroupsPage() {
           <EmptyState
             title="No groups yet"
             action={
-              <Link href="/groups/new" className={buttonClass("secondary", "sm")}>
+              <Link href="/groups/new" className={buttonClass()}>
                 <Plus aria-hidden="true" className="size-4" />
                 Create your first group
               </Link>
