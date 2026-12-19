@@ -1,3 +1,4 @@
+import { SchedulerClient, CreateScheduleCommand } from "@aws-sdk/client-scheduler";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import { DynamoDBClient, type AttributeValue, type TransactWriteItem } from "@aws-sdk/client-dynamodb";
@@ -41,7 +42,10 @@ function memory() {
       } else {
         const k=key((Put??Delete)!.TableName!,Put?.Item??Delete!.Key!);
         const guard=(Put??Delete)!.ConditionExpression;
-        if(guard?.includes("attribute_not_exists") && items.has(k)) fail();
+        if(guard?.startsWith("attribute_not_exists(")) {
+          const field=guard.slice("attribute_not_exists(".length,-1);
+          if(items.get(k)?.[field]!==undefined) fail();
+        }
         if(guard?.includes(":free") && items.get(k)?.lockedBySanta.BOOL!==false) fail();
         if(Put) next.set(k,Put.Item!);
         else next.delete(k);
@@ -54,6 +58,11 @@ function memory() {
 
 test("exercise all six routers with conditional in-memory writes",async t=>{
   t.mock.method(DynamoDBClient.prototype,"send",memory());
+  const timers:CreateScheduleCommand[]=[];
+  t.mock.method(SchedulerClient.prototype,"send",async (cmd:CreateScheduleCommand)=>{
+    timers.push(cmd);
+    return {};
+  });
   const routes:Record<string,typeof groups>={
     createGroup:groups,
     getGroup:groups,
@@ -73,9 +82,9 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
     listExclusions:preferences,
     addExclusion:preferences,
     removeExclusion:preferences,
-    runDraw:exchange,
-    leaveGroup:exchange,
-    removeMember:exchange,
+    runDraw:exchange as typeof groups,
+    leaveGroup:exchange as typeof groups,
+    removeMember:exchange as typeof groups,
     myGiftee:delivery,
     updateGiftStatus:delivery,
     markGiftReceived:delivery,
@@ -131,6 +140,25 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   await recipient.call("saveAddress",{...group,address},"ADDRESS_LOCKED");
   await recipient.call("markGiftReceived",group);
   assert.equal((await recipient.call("getGroup",group) as {giftReceived:boolean}).giftReceived,true);
+  assert.equal(timers[0].input.ActionAfterCompletion,"DELETE");
+  assert.equal(JSON.parse(timers[0].input.Target!.Input!).scheduledDraw,id);
+  await organiser.call("revealSanta",group,"GROUP_LOCKED");
+  const q=await organiser.call("askQuestion",{...group,direction:"TO_GIFTEE",text:"Size?"}) as {id:string};
+  await organiser.call("answerQuestion",{...group,id:q.id,answer:"Fake"},"VALIDATION");
+  const response=await recipient.call("answerQuestion",{...group,id:q.id,answer:"XL"});
+  assert.deepEqual(response,{id:q.id,direction:"TO_GIFTEE",text:"Size?",answer:"XL"});
+  const outside=users.slice(1,3).find(u=>u!==recipient)!;
+  assert.deepEqual(await outside.call("listMyQuestions",group),[]);
+  assert.deepEqual(await organiser.call("listQuestions",group),[response]);
+  const fresh=await organiser.call("createGroup",form()) as {id:string,inviteCode:string};
+  for(const person of [second,third]) await person.call("joinGroup",{inviteCode:fresh.inviteCode});
+  await assert.rejects(exchange({scheduledDraw:fresh.id}),/Scheduled draw failed/);
+  const original=Date.now;
+  const clock=t.mock.method(Date,"now",()=>original()+8_000_000);
+  assert.deepEqual(await recipient.call("revealSanta",group),{displayName:organiser.name});
+  const race=await Promise.all([exchange({scheduledDraw:fresh.id}),organiser.call("runDraw",{groupId:fresh.id,requestId:"automatic-race"})]);
+  assert.deepEqual(race[0],race[1]);
+  clock.mock.restore();
   await concurrency(users);
   await privacy(users);
   assert.equal((await groups({info:{fieldName:"listMyGroups"},arguments:{}})).code,"NOT_SIGNED_IN");

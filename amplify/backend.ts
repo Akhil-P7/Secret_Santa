@@ -51,10 +51,44 @@ grant("exchange", {
   DeliveryAddress: ["DeleteItem"], Wish: ["DeleteItem","GetItem","PutItem"],
 });
 grant("delivery", {
-  ...write, Membership: ["GetItem","PutItem"], Assignment: ["GetItem","PutItem"],
+  ...write, Membership: ["GetItem","PutItem"], Assignment: ["GetItem","PutItem","Query"],
   DeliveryAddress: ["GetItem"], Wish: ["GetItem","PutItem"],
 });
-grant("messages", read);
+grant("messages", {
+  ...write, Assignment:["Query"], Question:["Query","GetItem","PutItem"],
+});
+import { CfnScheduleGroup } from "aws-cdk-lib/aws-scheduler";
+import { PolicyDocument, Role, ServicePrincipal } from "aws-cdk-lib/aws-iam";
+import { Stack } from "aws-cdk-lib";
+
+// Keep all scheduler resources in the Lambda stack to avoid cross-stack cycles.
+const scope = Stack.of(backend.exchange.resources.lambda);
+const schedules = new CfnScheduleGroup(scope,"DrawSchedules");
+const exchangeArn = backend.exchange.resources.lambda.functionArn;
+const invocation = new Role(scope,"DrawInvocation",{
+  assumedBy: new ServicePrincipal("scheduler.amazonaws.com", {
+    conditions: {
+      StringEquals: {"aws:SourceAccount":scope.account},
+      ArnEquals: {"aws:SourceArn":schedules.attrArn},
+    },
+  }),
+  inlinePolicies: {
+    InvokeDraw: new PolicyDocument({statements:[
+      new PolicyStatement({actions:["lambda:InvokeFunction"],resources:[exchangeArn]}),
+    ]}),
+  },
+});
+backend.groups.addEnvironment("DRAW_SCHEDULE_GROUP",schedules.ref);
+backend.groups.addEnvironment("DRAW_TARGET_ARN",exchangeArn);
+backend.groups.addEnvironment("DRAW_SCHEDULER_ROLE",invocation.roleArn);
+backend.groups.resources.lambda.addToRolePolicy(new PolicyStatement({
+  actions:["scheduler:CreateSchedule","scheduler:DeleteSchedule"],
+  resources:[scope.formatArn({service:"scheduler",resource:"schedule",resourceName:schedules.ref+"/draw-*"})],
+}));
+backend.groups.resources.lambda.addToRolePolicy(new PolicyStatement({
+  actions:["iam:PassRole"], resources:[invocation.roleArn],
+  conditions:{StringEquals:{"iam:PassedToService":"scheduler.amazonaws.com"}},
+}));
 if (backend.groups.resources.lambda.stack.node.tryGetContext("amplify-backend-type")==="sandbox") {
   backend.addOutput({custom:{sandboxIdentifier:backend.groups.resources.lambda.stack.stackName}});
 }

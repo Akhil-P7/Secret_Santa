@@ -1,3 +1,5 @@
+import { schedule, cancel } from "./schedule.ts";
+import { conflict } from "./db.ts";
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Group, Membership } from "../../data/tables.ts";
 import type { Input } from "./router.ts";
@@ -18,8 +20,16 @@ export async function entry(input: Extract<Input,{op:"createGroup"|"listMyGroups
       lockAt: new Date(form.lockAt).toISOString(), revealAt: new Date(form.revealAt).toISOString() };
     open(g);
     const m = member(id,sub,"Organiser");
-    await transact([reserve(inviteCode,id), put("Group",g,"attribute_not_exists(id)"),
-      put("Membership",m,"attribute_not_exists(userId)")]);
+    // Schedule first. A failed scheduling call must not leave a group without a timer.
+    await schedule(g);
+    try {
+      await transact([reserve(inviteCode,id), put("Group",g,"attribute_not_exists(id)"),
+        put("Membership",m,"attribute_not_exists(userId)")]);
+    } catch (e) {
+      // Preserve a timer on an ambiguous timeout. It expires after its one invocation.
+      if (conflict(e)) await cancel(id);
+      throw e;
+    }
     return publicGroup(g,m);
   }
   if (op === "listMyGroups") {

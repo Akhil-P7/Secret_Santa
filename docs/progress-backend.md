@@ -959,3 +959,433 @@
   }
 ]
 ```
+
+### Phase D - synthesized backend sandbox statements
+
+#### santagroupslambdaServiceRoleDefaultPolicyE5C141AF
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:Query",
+    "Effect": "Allow",
+    "Resource": {
+      "Fn::Join": [
+        "",
+        [
+          {
+            "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+          },
+          "/index/byUser"
+        ]
+      ]
+    }
+  },
+  {
+    "Action": [
+      "scheduler:CreateSchedule",
+      "scheduler:DeleteSchedule"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Fn::Join": [
+        "",
+        [
+          "arn:",
+          {
+            "Ref": "AWS::Partition"
+          },
+          ":scheduler:",
+          {
+            "Ref": "AWS::Region"
+          },
+          ":",
+          {
+            "Ref": "AWS::AccountId"
+          },
+          ":schedule/",
+          {
+            "Ref": "DrawSchedules"
+          },
+          "/draw-*"
+        ]
+      ]
+    }
+  },
+  {
+    "Action": "iam:PassRole",
+    "Condition": {
+      "StringEquals": {
+        "iam:PassedToService": "scheduler.amazonaws.com"
+      }
+    },
+    "Effect": "Allow",
+    "Resource": {
+      "Fn::GetAtt": [
+        "DrawInvocation07436DCF",
+        "Arn"
+      ]
+    }
+  }
+]
+```
+
+#### santawishlistlambdaServiceRoleDefaultPolicyCE6FD760
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:GetItem",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:DeleteItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesWish7BA49C41Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesDeliveryAddress5A1B45CCArn"
+    }
+  },
+  {
+    "Action": "dynamodb:Query",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesAssignment66BAFC04Arn"
+    }
+  }
+]
+```
+
+#### santapreferenceslambdaServiceRoleDefaultPolicyB0B91345
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:GetItem",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:Query",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesBudgetVoteF7E26C4BArn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:Query",
+      "dynamodb:PutItem",
+      "dynamodb:DeleteItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesExclusion191BC7FFArn"
+    }
+  }
+]
+```
+
+#### santaexchangelambdaServiceRoleDefaultPolicyEB86E8B4
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:DeleteItem",
+      "dynamodb:Query"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesBudgetVoteF7E26C4BArn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:PutItem",
+      "dynamodb:DeleteItem",
+      "dynamodb:Query"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesAssignment66BAFC04Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:Query",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesExclusion191BC7FFArn"
+    }
+  },
+  {
+    "Action": "dynamodb:DeleteItem",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesDeliveryAddress5A1B45CCArn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:DeleteItem",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesWish7BA49C41Arn"
+    }
+  }
+]
+```
+
+#### santadeliverylambdaServiceRoleDefaultPolicy4A716EAA
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesAssignment66BAFC04Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:GetItem",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesDeliveryAddress5A1B45CCArn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesWish7BA49C41Arn"
+    }
+  }
+]
+```
+
+#### santamessageslambdaServiceRoleDefaultPolicy24AFD16E
+
+```json
+[
+  {
+    "Action": [
+      "dynamodb:GetItem",
+      "dynamodb:UpdateItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesGroup40C47A04Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:GetItem",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesMembershipE6E55D15Arn"
+    }
+  },
+  {
+    "Action": "dynamodb:Query",
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesAssignment66BAFC04Arn"
+    }
+  },
+  {
+    "Action": [
+      "dynamodb:Query",
+      "dynamodb:GetItem",
+      "dynamodb:PutItem"
+    ],
+    "Effect": "Allow",
+    "Resource": {
+      "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesNestedStackExchangeTablesNestedStackResource8BABD534Outputsamplifysecretsantasortedbackendsandboxadd0e433bfExchangeTablesQuestion84F205E5Arn"
+    }
+  }
+]
+```
+
+#### DrawInvocation07436DCF
+
+```json
+{
+  "AssumeRolePolicyDocument": {
+    "Statement": [
+      {
+        "Action": "sts:AssumeRole",
+        "Condition": {
+          "StringEquals": {
+            "aws:SourceAccount": {
+              "Ref": "AWS::AccountId"
+            }
+          },
+          "ArnEquals": {
+            "aws:SourceArn": {
+              "Fn::GetAtt": [
+                "DrawSchedules",
+                "Arn"
+              ]
+            }
+          }
+        },
+        "Effect": "Allow",
+        "Principal": {
+          "Service": "scheduler.amazonaws.com"
+        }
+      }
+    ],
+    "Version": "2012-10-17"
+  },
+  "Policies": [
+    {
+      "PolicyDocument": {
+        "Statement": [
+          {
+            "Action": "lambda:InvokeFunction",
+            "Effect": "Allow",
+            "Resource": {
+              "Fn::GetAtt": [
+                "santaexchangelambdaAA9E9E84",
+                "Arn"
+              ]
+            }
+          }
+        ],
+        "Version": "2012-10-17"
+      },
+      "PolicyName": "InvokeDraw"
+    }
+  ],
+  "Tags": [
+    {
+      "Key": "amplify:deployment-type",
+      "Value": "sandbox"
+    },
+    {
+      "Key": "created-by",
+      "Value": "amplify"
+    }
+  ]
+}
+```
+
+## Phase D
+- Main jobs 4 through 7 succeeded for router consolidation, A, B and C respectively.
+- Local integration tests simulate the organiser and scheduler racing on a new group, reveal dates and matched-only replies.
+- Updated api.md for revealSanta and both question list names, creation and replies.
+- Next, check deployment status and record the final table. Real email verification and live concurrency tests remain user-run.

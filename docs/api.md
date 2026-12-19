@@ -2,7 +2,7 @@
 
 ## Breaking changes
 
-The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Until the new schema deploys, request only code and message. The seven new fields are stubs until their listed phase.
+The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Select code, message and data together.
 
 ## Calling from the UI
 
@@ -30,17 +30,17 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 | A | M addExclusion(groupId, giverId, receiverId, bothWays: Boolean) | Rule | G O W GROUP_LOCKED | live on main |
 | A | M removeExclusion(groupId, giverId, receiverId) | Ack | G O W GROUP_LOCKED | live on main |
 | A | Q listExclusions(groupId) | Rule[] | G O GROUP_LOCKED | live on main |
-| A/C | M leaveGroup(groupId) | Ack | G W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | implemented |
-| B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | implemented |
-| B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | implemented |
-| C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | implemented |
-| C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | implemented |
-| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | implemented |
-| D | Q revealSanta(groupId) | {displayName} | G GROUP_LOCKED | stub |
-| D | Q listQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
-| D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
-| D | M askQuestion(groupId, direction, text) | Question | G W GROUP_LOCKED | stub |
-| D | M answerQuestion(groupId, id, answer) | Question | G W GROUP_LOCKED | stub |
+| A/C | M leaveGroup(groupId) | Ack | G W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | live on main |
+| B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | live on main |
+| B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | live on main |
+| C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | live on main |
+| C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | live on main |
+| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | live on main |
+| D | Q revealSanta(groupId) | {displayName} | G GROUP_LOCKED | implemented |
+| D | Q listQuestions(groupId) | Question[] | G GROUP_LOCKED | implemented |
+| D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | implemented |
+| D | M askQuestion(groupId, direction, text) | Question | G W GROUP_LOCKED | implemented |
+| D | M answerQuestion(groupId, id, answer) | Question | G W GROUP_LOCKED | implemented |
 
 ## Payloads and form fields
 
@@ -53,3 +53,9 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 - Giftee = {displayName, wishes: Wish[], address: AddressForm or null, giftStatus, budgetInr, notice: string or null}. Status starts ASSIGNED. Send BOUGHT with optional chosenWishId, then SENT. Read notice once and preserve it for display.
 - Ack = {ok: true}. Question = {id, direction, text, answer: string or null}. Direction TO_GIFTEE or TO_SANTA.
 - Use a new UUID per draw action, reuse on retries. Draw requires 3–50 active members. A successful repeat returns the same drawId. Only the organiser can draw. No response includes the assignment list.
+
+## Lock time and conversations
+
+Group creation requests a one-time UTC draw, rounded up to the next whole second. Scheduler dispatch can lag the cutoff. The organiser can still draw manually. A failed impossible draw leaves the group OPEN for rule corrections. The time cutoff still applies to joins and votes. Re-read a wish after editing because its id changes. After a repair, refresh myGiftee to read the notice before buying. If a repair needs more than two changes or leaves fewer than three active participants it returns DRAW_IMPOSSIBLE without changing the group.
+
+listQuestions and listMyQuestions return the same current-pair threads without user identifiers. Only the recipient of a question can answer, once. Messages are free text so users should avoid identifying details. revealSanta returns a name only when the server time reaches revealAt.

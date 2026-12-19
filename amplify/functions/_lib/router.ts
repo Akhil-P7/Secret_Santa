@@ -1,3 +1,4 @@
+import { conversation } from "./messages.ts";
 import { operationInputs } from "../../../shared/schemas.ts";
 import { runDraw } from "./draw.ts";
 import { dropout } from "./dropout.ts";
@@ -30,6 +31,9 @@ async function dispatch(input: Input, sub: string) {
     check(group.status==="DRAWN","GROUP_LOCKED");
     await commit(group,[put("Membership",{...member,giftReceived:true})]);
     return {ok:true};
+  }
+  if (["revealSanta","askQuestion","answerQuestion","listQuestions","listMyQuestions"].includes(op)) {
+    return conversation(input,group,sub);
   }
   return actions(input,group,member);
 }
