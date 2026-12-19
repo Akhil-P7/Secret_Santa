@@ -77,10 +77,13 @@ function JoinWithCode() {
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
         <Input
           label="Invite link or code"
-          placeholder="e.g. SNOW4821"
+          placeholder="e.g. dIwAli2024"
           value={code}
           error={error}
-          autoCapitalize="characters"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          hint="Codes are case-sensitive."
           onChange={e => {
             setCode(e.target.value);
             setError(undefined);

@@ -58,6 +58,9 @@ export function toLocalInput(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/** Invite codes are exactly 10 case-sensitive characters from [A-Za-z0-9_-] (docs/api.md). */
+export const INVITE_CODE = /^[A-Za-z0-9_-]{10}$/;
+
 export function inviteUrl(code: string) {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return `${origin}/join/${encodeURIComponent(code)}`;

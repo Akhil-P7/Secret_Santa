@@ -9,14 +9,18 @@ import Screen from "@/components/Screen";
 import { ErrorState, InlineError, Skeleton } from "@/components/States";
 import { SnowyScene } from "@/components/art";
 import { api } from "@/lib/api";
-import { isApiError } from "@/lib/errors";
+import { ApiError, isApiError } from "@/lib/errors";
+import { INVITE_CODE } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
 export default function JoinPage() {
   const params = useParams<{ code: string }>();
   const code = decodeURIComponent(params.code ?? "");
   const router = useRouter();
-  const invite = useApi(`invite:${code}`, () => api.getGroupByInvite({ code }));
+  // A malformed code can never match; say so without a round trip (the API would answer VALIDATION).
+  const invite = useApi(`invite:${code}`, () =>
+    INVITE_CODE.test(code) ? api.getGroupByInvite({ code }) : Promise.reject(new ApiError("GROUP_NOT_FOUND")),
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
