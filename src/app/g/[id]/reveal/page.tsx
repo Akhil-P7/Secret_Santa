@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Gift, HeartHandshake } from "lucide-react";
+import { CheckCircle2, Gift } from "lucide-react";
 import { useState } from "react";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
@@ -12,7 +12,7 @@ import { CardsSkeleton, EmptyState, ErrorState, InlineError } from "@/components
 import { GiftBox } from "@/components/art";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/errors";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatIstLong } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Group } from "@/lib/types";
 
@@ -93,15 +93,12 @@ export default function RevealPage() {
   return (
     <Screen className="grid gap-5">
       <div>
-        <h1 className="flex items-center gap-2 font-display text-[28px] leading-[34px] font-semibold">
-          <HeartHandshake aria-hidden="true" className="size-7 text-glacier" strokeWidth={1.75} />
-          Reveal day
-        </h1>
+        <h1 className="font-display text-[28px] leading-[34px] font-semibold">Reveal day</h1>
         <p className="text-slate">{group.name}</p>
       </div>
       {group.status === "OPEN" ? (
         <Card>
-          <EmptyState title="The draw hasn't happened yet">Names are drawn on {formatDate(group.lockAt)}. Reveal day comes after that.</EmptyState>
+          <EmptyState title="The draw hasn't happened yet">Names are drawn on {formatIstLong(new Date(group.lockAt))}. Reveal day comes after that.</EmptyState>
         </Card>
       ) : group.status === "REVEALED" || Date.parse(group.revealAt) <= Date.now() ? (
         <SantaReveal group={group} onReceived={reload} />
