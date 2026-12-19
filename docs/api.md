@@ -1,0 +1,55 @@
+# Secret Santa, Sorted — API contract
+
+## Breaking changes
+
+The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Until the new schema deploys, request only code and message. New fields are marked planned.
+
+## Calling from the UI
+
+Use Cognito userPool auth. Call client.queries or client.mutations with a single object of the arguments below. Check GraphQL errors first. On success result.data is {code: null, message: null, data: payload}. On rejection it is {code, message, data: null}, except DRAW_IMPOSSIBLE carries {blockedGivers: string[], reachableReceivers: string[]} as display names in data. The payload is AWSJSON, parse it once if returned as a string. Raw GraphQL selects { code message data }. Never send the caller ID. Use the generated API endpoint and auth configuration from amplify_outputs.json.
+
+Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthenticated or malformed requests before Lambda. G adds GROUP_NOT_FOUND and NOT_MEMBER (inactive or unknown memberships fail closed). O adds NOT_ORGANISER. W adds CONFLICT after three retries. Stubs can return NOT_IMPLEMENTED. GROUP_LOCKED includes a wrong lifecycle state. Use the code for control flow. All IDs are strings. Q means query and M means mutation.
+
+| Phase | Operation and arguments | Success payload | Additional errors | Status |
+| --- | --- | --- | --- | --- |
+| A | M createGroup(group: GroupForm) | Group | W | stub |
+| A | Q getGroup(groupId) | Group | G | stub |
+| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | planned |
+| A | Q listMyGroups() | Group[] | none | stub |
+| A | Q listGroupMembers(groupId) | Member[] | G | stub |
+| A | M updateDisplayName(groupId, displayName) | Member | G W | stub |
+| A | M joinGroup(inviteCode) | Group | GROUP_NOT_FOUND GROUP_FULL GROUP_LOCKED W | stub |
+| A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | planned |
+| A | M updateWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | planned |
+| A | M deleteWish(groupId, rank: Int) | Ack | G W WISH_LOCKED | planned |
+| A | Q listMyWishes(groupId) | Wish[] | G | stub |
+| A | M saveAddress(groupId, address: AddressForm) | AddressForm | G W ADDRESS_LOCKED | stub |
+| A | Q getMyAddress(groupId) | AddressForm or null | G ADDRESS_LOCKED | planned |
+| A | M castBudgetVote(groupId, amount: Int) | {amount: number} | G W GROUP_LOCKED | stub |
+| A | Q getBudgetSummary(groupId) | {voteCount, myVote: number or null} before draw, {budgetInr} afterwards | G | stub |
+| A | M addExclusion(groupId, giverId, receiverId, bothWays: Boolean) | Rule | G O W GROUP_LOCKED | stub |
+| A | M removeExclusion(groupId, giverId, receiverId) | Ack | G O W GROUP_LOCKED | stub |
+| A | Q listExclusions(groupId) | Rule[] | G O GROUP_LOCKED | stub |
+| A/C | M leaveGroup(groupId) | Ack | G W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | stub |
+| B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | stub |
+| B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | stub |
+| C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | stub |
+| C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | stub |
+| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | planned |
+| D | Q revealSanta(groupId) | {displayName} | G GROUP_LOCKED | stub |
+| D | Q listQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
+| D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | planned |
+| D | M askQuestion(groupId, direction, text) | Question | G W GROUP_LOCKED | stub |
+| D | M answerQuestion(groupId, id, answer) | Question | G W GROUP_LOCKED | stub |
+
+## Payloads and form fields
+
+- GroupForm = {name, budgetMinInr, budgetMaxInr, lockAt, revealAt, exchangeMode}. Positive integer rupees, min < max. ISO UTC timestamps, now < lockAt < revealAt. SHIP or IN_PERSON.
+- Group = GroupForm plus {id, organiserId, inviteCode, status, budgetInr, isOrganiser, giftReceived}. OPEN, DRAWN or REVEALED. budgetInr is null until drawn. Use inviteCode in /join/[code]. IDs and invite codes are distinct.
+- Member = {displayName, status} with ACTIVE or LEFT. Only organisers also receive userId to select targets for rules and removals. Set a name via updateDisplayName after joining or creating.
+- WishForm = {rank, title, priceInr, url?, notes?}. Rank 1–3 identifies a slot. HTTPS only. Update replaces that slot. Wish adds {id, lockedBySanta}. Use the returned opaque id for BOUGHT. Occupied create slots and missing update slots return VALIDATION.
+- AddressForm = {recipientName, line1, line2?, landmark?, city, state, pinCode}. Six digits as a string. SHIP only. SENT blocks address editing.
+- Rule = {giverId, receiverId, bothWays}. Remove by the original pair to remove the whole rule. Maximum 30 rules.
+- Giftee = {displayName, wishes: Wish[], address: AddressForm or null, giftStatus, budgetInr, notice: string or null}. Status starts ASSIGNED. Send BOUGHT with optional chosenWishId, then SENT. Read notice once and preserve it for display.
+- Ack = {ok: true}. Question = {id, direction, text, answer: string or null}. Direction TO_GIFTEE or TO_SANTA.
+- Use a new UUID per draw action, reuse on retries. Draw requires 3–50 active members. A successful repeat returns the same drawId. Only the organiser can draw. No response includes the assignment list.
