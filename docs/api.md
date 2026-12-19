@@ -12,27 +12,27 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 
 | Phase | Operation and arguments | Success payload | Additional errors | Status |
 | --- | --- | --- | --- | --- |
-| A | M createGroup(group: GroupForm) | Group | W | implemented |
-| A | Q getGroup(groupId) | Group | G | implemented |
-| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | implemented |
-| A | Q listMyGroups() | Group[] | none | implemented |
-| A | Q listGroupMembers(groupId) | Member[] | G | implemented |
-| A | M updateDisplayName(groupId, displayName) | Member | G W | implemented |
-| A | M joinGroup(inviteCode) | Group | GROUP_NOT_FOUND GROUP_FULL GROUP_LOCKED W | implemented |
-| A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | implemented |
-| A | M updateWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | implemented |
-| A | M deleteWish(groupId, rank: Int) | Ack | G W WISH_LOCKED | implemented |
-| A | Q listMyWishes(groupId) | Wish[] | G | implemented |
-| A | M saveAddress(groupId, address: AddressForm) | AddressForm | G W ADDRESS_LOCKED | implemented |
-| A | Q getMyAddress(groupId) | AddressForm or null | G ADDRESS_LOCKED | implemented |
-| A | M castBudgetVote(groupId, amount: Int) | {amount: number} | G W GROUP_LOCKED | implemented |
-| A | Q getBudgetSummary(groupId) | {voteCount, myVote: number or null} before draw, {budgetInr} afterwards | G | implemented |
-| A | M addExclusion(groupId, giverId, receiverId, bothWays: Boolean) | Rule | G O W GROUP_LOCKED | implemented |
-| A | M removeExclusion(groupId, giverId, receiverId) | Ack | G O W GROUP_LOCKED | implemented |
-| A | Q listExclusions(groupId) | Rule[] | G O GROUP_LOCKED | implemented |
+| A | M createGroup(group: GroupForm) | Group | W | live on main |
+| A | Q getGroup(groupId) | Group | G | live on main |
+| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | live on main |
+| A | Q listMyGroups() | Group[] | none | live on main |
+| A | Q listGroupMembers(groupId) | Member[] | G | live on main |
+| A | M updateDisplayName(groupId, displayName) | Member | G W | live on main |
+| A | M joinGroup(inviteCode) | Group | GROUP_NOT_FOUND GROUP_FULL GROUP_LOCKED W | live on main |
+| A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | live on main |
+| A | M updateWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | live on main |
+| A | M deleteWish(groupId, rank: Int) | Ack | G W WISH_LOCKED | live on main |
+| A | Q listMyWishes(groupId) | Wish[] | G | live on main |
+| A | M saveAddress(groupId, address: AddressForm) | AddressForm | G W ADDRESS_LOCKED | live on main |
+| A | Q getMyAddress(groupId) | AddressForm or null | G ADDRESS_LOCKED | live on main |
+| A | M castBudgetVote(groupId, amount: Int) | {amount: number} | G W GROUP_LOCKED | live on main |
+| A | Q getBudgetSummary(groupId) | {voteCount, myVote: number or null} before draw, {budgetInr} afterwards | G | live on main |
+| A | M addExclusion(groupId, giverId, receiverId, bothWays: Boolean) | Rule | G O W GROUP_LOCKED | live on main |
+| A | M removeExclusion(groupId, giverId, receiverId) | Ack | G O W GROUP_LOCKED | live on main |
+| A | Q listExclusions(groupId) | Rule[] | G O GROUP_LOCKED | live on main |
 | A/C | M leaveGroup(groupId) | Ack | G W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | implemented |
-| B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | stub |
-| B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | stub |
+| B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | implemented |
+| B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | implemented |
 | C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | stub |
 | C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | stub |
 | C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | stub |

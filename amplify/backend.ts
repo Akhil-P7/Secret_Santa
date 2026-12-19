@@ -46,10 +46,13 @@ grant("preferences", {
   ...write, BudgetVote: ["Query","PutItem"], Exclusion: ["Query","PutItem","DeleteItem"],
 });
 grant("exchange", {
-  ...write, Membership: ["GetItem","PutItem"], BudgetVote: ["DeleteItem"],
+  ...write, Membership: ["GetItem","PutItem","Query"], BudgetVote: ["DeleteItem","Query"],
+  Assignment: ["PutItem"], Exclusion: ["Query"],
   DeliveryAddress: ["DeleteItem"], Wish: ["DeleteItem"],
 });
-grant("delivery", read);
+grant("delivery", {
+  ...write, Assignment: ["GetItem","PutItem"], DeliveryAddress: ["GetItem"], Wish: ["GetItem"],
+});
 grant("messages", read);
 if (backend.groups.resources.lambda.stack.node.tryGetContext("amplify-backend-type")==="sandbox") {
   backend.addOutput({custom:{sandboxIdentifier:backend.groups.resources.lambda.stack.stackName}});

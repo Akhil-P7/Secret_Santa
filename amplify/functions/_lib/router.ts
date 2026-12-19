@@ -1,4 +1,6 @@
 import { operationInputs } from "../../../shared/schemas.ts";
+import { runDraw } from "./draw.ts";
+import { myGiftee } from "./delivery.ts";
 import { actions } from "./actions.ts";
 import { entry } from "./groups.ts";
 import { get, conflict } from "./db.ts";
@@ -18,6 +20,8 @@ async function dispatch(input: Input, sub: string) {
   // Anchor the membership check to the version that the write will condition on.
   const member = active(await get("Membership",args.groupId,sub));
   check(group.id === args.groupId, "GROUP_NOT_FOUND");
+  if (input.op==="runDraw") return runDraw(group,input.args.requestId);
+  if (op==="myGiftee") return myGiftee(group,sub);
   return actions(input,group,member);
 }
 
