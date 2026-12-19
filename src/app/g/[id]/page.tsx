@@ -15,7 +15,7 @@ import { EmptyState, ErrorState, Skeleton } from "@/components/States";
 import { GiftBox } from "@/components/art";
 import { api } from "@/lib/api";
 import { friendlyMessage, isApiError } from "@/lib/errors";
-import { formatDate, formatInr } from "@/lib/format";
+import { formatDate, formatInr, formatIstLong } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Group } from "@/lib/types";
 
@@ -28,6 +28,9 @@ function DrawCard({ group, onDrawn }: { group: Group; onDrawn: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestId = useRef<string | null>(null);
+  // Organisers get memberCount; without it, offer the button and let the server explain.
+  const joined = group.memberCount;
+  const tooFew = joined !== undefined && joined < 3;
 
   function openDialog() {
     requestId.current = newRequestId(); // one id per draw action, reused if the user retries
@@ -64,9 +67,15 @@ function DrawCard({ group, onDrawn }: { group: Group; onDrawn: () => void }) {
           The draw runs by itself when the group locks. You can also run it now once at least 3 people have joined.
         </p>
       </div>
-      <Button onClick={openDialog} className="mx-auto w-full max-w-[280px]" icon={<Sparkles aria-hidden="true" className="size-4" />}>
-        Run the draw
-      </Button>
+      {tooFew ? (
+        <p className="mx-auto rounded-xl bg-ice-100/70 px-4 py-2 font-bold text-midnight">
+          {joined === 1 ? "Only you so far." : `${joined} of 3 people so far.`} Share the invite to draw early.
+        </p>
+      ) : (
+        <Button onClick={openDialog} className="mx-auto w-full max-w-[280px]" icon={<Sparkles aria-hidden="true" className="size-4" />}>
+          Run the draw
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         title="Run the draw now?"
@@ -295,7 +304,7 @@ export default function GroupHome() {
           {group.status === "OPEN" && group.isOrganiser && (
             <Card className="grid gap-4">
               <SectionTitle>Invite friends</SectionTitle>
-              <p className="-mt-2 text-slate">Anyone with this link can join until {formatDate(group.lockAt)}.</p>
+              <p className="-mt-2 text-slate">Anyone with this link can join until {formatIstLong(new Date(group.lockAt))}.</p>
               <InviteCard code={group.inviteCode} groupName={group.name} compact />
             </Card>
           )}
