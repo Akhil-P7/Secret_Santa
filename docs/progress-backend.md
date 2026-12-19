@@ -1,5 +1,37 @@
 # Backend progress
 
+## Live backend sandbox tests, 20 December 2026 (IST)
+
+Ran against the backend sandbox in Mumbai (ap-south-1) with five confirmed Cognito identities and synthetic group data. Each suite signed in fresh. These are client wall times rounded to milliseconds. They exclude sign-in. No production accounts or production API calls were used.
+
+### Concurrency
+
+The complete passing run of `test/concurrency.ts` started at 01:25:24 IST. This is one run. Times apply to whole parallel batches.
+
+| Check | Measured result |
+| --- | --- |
+| Draw | One organiser issued 50 parallel `runDraw` calls with different request IDs. All 50 succeeded in 1,280 ms and returned one distinct draw ID. |
+| Assignment integrity | Reconstructed assignments through each member's `myGiftee`. Both `verify()` and the single-cycle check passed for 5 members. |
+| Departures | Both parallel `leaveGroup` calls succeeded in 510 ms. The same checks passed for the remaining 3 members in one cycle. |
+| Purchase versus edit | `updateWish` won. The stale `BOUGHT` request returned `WISH_LOCKED`. A retry after reading the revised wish succeeded. Both subsequent attempts to edit or delete the purchased wish returned `WISH_LOCKED` (2/2). |
+
+The first full attempt at 01:24:16 stopped at `runDraw` with GraphQL error `Lambda:IllegalArgument`. The batch used `Promise.all`, so its success count and number of draw IDs are unknown. The cause remains unconfirmed. A separate diagnostic burst in a fresh group captured all 50 responses (50 successes, one distinct draw ID, 1,335 ms including response inspection). It did not test departures or wish locking. No draw code changed between attempts. The passing run does not establish a sustained success rate.
+
+### Privacy
+
+`test/privacy.ts` passed at 01:24:39 IST. The test took 7,759 ms including fixture setup and member checks. It covered 29 distinct operations. The outcome counters include 35 calls and exclude fixture setup and additional successful member checks.
+
+| Caller | Calls | Observed results |
+| --- | ---: | --- |
+| Authenticated outsider | 31 | 26 `NOT_MEMBER`, 1 `GROUP_LOCKED` on joining after the draw, 4 allowed controls |
+| Ordinary member | 4 | 1 `NOT_ORGANISER` for removing a member, 3 validation rejections for attempts to set wish lock, membership status or gift status outside the contract |
+
+All 31 rejected calls returned no operation data. The four allowed outsider calls created a separate group, listed groups without the target group and previewed the invite before and after the draw. The open preview had exactly four fields. The second preview showed DRAWN. The member roster had exactly one `isMe` and no user IDs. Ordinary group details omitted both organiser counts. Validation rejections include GraphQL input errors and do not imply the router ran.
+
+### Setup and fixes
+
+Earlier attempts stopped before measurement at the second sign-in and then at `createGroup` with `VALIDATION`. The helper now obtains the user-pool ID token directly in memory. Amplify's generated AppSync mapping sends a top-level `fieldName`. All six routers now accept it and retain the `info.fieldName` fallback. Integration tests exercise the deployed shape and reject routing via arguments. The GraphQL contract and permissions are unchanged. Timed Scheduler delivery remains unverified.
+
 ## Release report, 19 December 2026
 
 Amplify Hosting job 8 deployed e3548bf to main in Mumbai. Build, deploy and verify succeeded from 23:22:51 to 23:28:49 IST. Core A-C passed Hosting jobs 5-7 earlier on Saturday. The UI is maintained in a separate worktree. Deployment confirms the AppSync schema and backend were published. It does not verify live user workflows.
@@ -42,7 +74,7 @@ Amplify Hosting job 8 deployed e3548bf to main in Mumbai. Build, deploy and veri
 - The simulation checked a single draw ID over 50 calls, verify() after two simultaneous departures, purchase locking against a racing edit, and all 29 access paths. It also tested scheduled versus manual invocation, time-gated reveal, anonymous replies and private data cleanup. The final expanded simulation also checked organiser removal, one-time notifications, member projections and unlocked wish deletion.
 - Timed warm update with six routers took 207 s versus 286 s for 22 functions, about 28% faster. It missed the 60 s target. Synthesis took 82.5 s and type checks 61.08 s. The local machine was also running a typecheck. The earlier interrupted reload was excluded.
 - The six deployed routers replace the original function registrations. The earlier bulk removal was initially blocked. The owner explicitly authorised cleanup and commit f721816 removed all 45 obsolete files. No scans or general IAM grants were added. The statements below use the sandbox synthesis template. Main uses stack-local references with different logical identifiers. The Scheduler group is dedicated to this stack.
-- Deferred by request: five real sandbox sign-ups, live concurrency and privacy runs, and a timed Scheduler delivery to a real group. No passwords, verification codes or tokens are included in this report. Do not share the local plaintext credentials file. Use synthetic addresses.
+- The five test sign-ups and live suites deferred on 19 December are covered in the 20 December report above. No passwords, verification codes or tokens are included in this report. Do not share the local plaintext credentials file. Use synthetic addresses.
 
 ### Local sandbox commands
 
@@ -1448,7 +1480,7 @@ node --no-experimental-webstorage test/privacy.ts
 
 - Added isMe, the minimum-member detail code, invite timing and organiser-only counts. Existing GraphQL signatures are unchanged.
 - Integration tests cover same-name users, a departed member, locked previews, member totals, private sent counts and missing caller permissions.
-- The previous timing figures and simulation results above remain separate from live tests. Awaiting explicit owner confirmation before accessing the five accounts.
+- The previous timing figures and simulation results above remain separate from live tests. The owner confirmed the test users on 20 December.
 - Commit f721816 removed the 22 inactive handler/resource pairs and shared stub.
 - getGroup now uses the exchange router. The generated AppSync invocation policy changed target inside the stack. Router grants and the Scheduler role are unchanged.
 

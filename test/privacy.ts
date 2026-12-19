@@ -55,6 +55,7 @@ if(process.argv[1]?.replaceAll("\\","/").endsWith("/privacy.ts")) {
     ...user,
     async call(op,args,expected) {
       const result=await user.call(op,args,expected);
+      if (expected) assert.ok(result == null,op+" returned data on rejection");
       // Exclude fixture creation by A, C and D. B creates its own isolated control group.
       if (index===1 || expected) {
         operations.add(op);

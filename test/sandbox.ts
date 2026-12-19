@@ -40,7 +40,7 @@ export async function sandbox() {
       const result=await res.json();
       if (!res.ok) throw Error("AppSync HTTP "+res.status);
       if (result.errors?.length) {
-        if (expected==="VALIDATION" && result.errors.every((e:{message:string})=>/not defined|not supported|Unknown field|not in the input|not a field|invalid value|Unknown ?argument|not a defined field|not defined by type/i.test(e.message))) return;
+        if (expected==="VALIDATION" && result.data?.[op] == null && result.errors.every((e:{message:string})=>/not defined|not supported|Unknown field|not in the input|not a field|invalid value|Unknown ?argument|not a defined field|not defined by type/i.test(e.message))) return;
         throw Error(op+" GraphQL failure: "+(result.errors[0].errorType ?? "unknown"));
       }
       const out=result.data[op];

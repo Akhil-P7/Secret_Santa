@@ -2,7 +2,7 @@ import {readFileSync, lstatSync} from "node:fs";
 import {parseEnv} from "node:util";
 import {execFileSync} from "node:child_process";
 import {Amplify} from "aws-amplify";
-import {signIn,fetchAuthSession} from "aws-amplify/auth";
+import {signIn} from "aws-amplify/auth";
 import {cognitoUserPoolsTokenProvider} from "aws-amplify/auth/cognito";
 
 export const file=".env.test.local";
@@ -40,7 +40,9 @@ export async function sessions(){
       if(!username || !password) throw Error();
       const session=await signIn({username,password});
       if(!session.isSignedIn) throw Error();
-      const token=(await fetchAuthSession()).tokens?.idToken?.toString();
+      // AppSync uses only the user pool. Fetching AWS credentials here can reuse
+      // the previous account's identity-pool session even after token storage clears.
+      const token=(await cognitoUserPoolsTokenProvider.getTokens())?.idToken?.toString();
       if(!token) throw Error();
       tokens.push(token);
     } catch {throw Error("Sandbox sign-in failed for alias "+i+". Finish setup first.");}

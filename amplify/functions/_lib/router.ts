@@ -8,7 +8,7 @@ import { entry } from "./groups.ts";
 import { get, conflict, commit, put } from "./db.ts";
 import { active, authorize, check, Failure, type Op } from "./policy.ts";
 
-type Event = { identity?: { sub?: string }; info?: { fieldName?: string }; arguments: unknown };
+type Event = { identity?: { sub?: string }; fieldName?: string; info?: { fieldName?: string }; arguments: unknown };
 export type Input = { [K in Op]: { op: K; args: ReturnType<typeof operationInputs[K]["parse"]> } }[Op];
 
 async function dispatch(input: Input, sub: string) {
@@ -43,7 +43,8 @@ export function router(fields: readonly Op[]) {
     try {
       const sub = event.identity?.sub;
       check(typeof sub === "string" && sub.trim(), "NOT_SIGNED_IN");
-      const op = event.info?.fieldName as Op;
+      // Amplify's generated Lambda VTL puts fieldName on the payload itself.
+      const op = (event.fieldName ?? event.info?.fieldName) as Op;
       check(fields.includes(op));
       const parsed = operationInputs[op].safeParse(event.arguments ?? {});
       check(parsed.success);

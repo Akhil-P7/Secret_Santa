@@ -97,7 +97,7 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   const users:Account[]=Array.from({length:5},(_,i)=>{
     const sub="person"+i;
     return {sub,name:"Test"+i,async call(op,args={},expected){
-      const res=await routes[op]({identity:{sub},info:{fieldName:op},arguments:args});
+      const res=await routes[op]({identity:{sub},fieldName:op,arguments:args});
       assert.equal(res.code,expected??null,op+" returned "+res.code);
       return res.data;
     }};
@@ -197,6 +197,8 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   assert.equal((await changed.call("myGiftee",scope) as {notice:string|null}).notice,null);
   await concurrency(users);
   await privacy(users);
-  assert.equal((await groups({info:{fieldName:"listMyGroups"},arguments:{}})).code,"NOT_SIGNED_IN");
+  assert.equal((await groups({fieldName:"listMyGroups",arguments:{}})).code,"NOT_SIGNED_IN");
+  assert.equal((await groups({identity:{sub:"x"},arguments:{fieldName:"listMyGroups"}})).code,"VALIDATION");
+  assert.equal((await groups({identity:{sub:"x"},info:{fieldName:"listMyGroups"},arguments:{}})).code,null);
   assert.equal((await groups({info:{fieldName:"runDraw"},identity:{sub:"x"},arguments:{}})).code,"VALIDATION");
 });
