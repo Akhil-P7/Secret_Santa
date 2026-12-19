@@ -76,6 +76,7 @@ Two pieces of motion carry the Christmas feeling: a light snowfall on every page
 - A single full-screen `<canvas>` behind the content, so snow never covers text or buttons.
 - About 25 flakes on a phone and up to 110 on a large screen; each falls at 18–54 px per second and sways gently side to side.
 - White flakes with a pale-blue halo, so they show on both white pages and light-blue bands.
+- Kept cheap for mid-range Android phones: each flake is a pre-drawn sprite, the canvas redraws at about 30 frames a second (flakes move under 2 px a frame, so it looks the same) and its pixel density is capped at 1.5×.
 - Stops completely when the tab is hidden (saves battery) and never runs for people who set “reduce motion” on their phone or computer.
 - A small “Let it snow” toggle in the header lets anyone switch it off.
 
@@ -84,7 +85,7 @@ Two pieces of motion carry the Christmas feeling: a light snowfall on every page
 1. A closed white gift box with a Berry ribbon sits in the centre on soft light rays (a slowly rotating conic gradient of white and Ice 100, one turn every 28 s): “Tap to unwrap”.
 2. On tap: the box wiggles (300 ms), the ribbon slides off (250 ms), the lid lifts and fades (400 ms).
 3. A card rises out of the box with a spring and shows “You’re Secret Santa for…” and then the giftee’s name (600 ms).
-4. A short burst from the box (1 s): confetti in Berry, Star Gold and Sky plus a few extra snowflakes; then the wishes and address fade in below.
+4. A short burst from the box (1 s): 20 pieces of confetti in Berry, Star Gold and Sky plus a few extra snowflakes, animated with CSS keyframes (transform and opacity only) so they run on the compositor. The wishes and address mount once the card has settled (about 650 ms) and fade in below; on later visits they show at once.
 5. Later visits skip straight to the open card, with a “Replay” link.
 
 With reduced motion turned on, the reveal becomes a single 200 ms fade to the open card: no wiggle, no rays rotation, no confetti. Build it with Motion (`motion/react`): `AnimatePresence` for the lid and card, spring transitions for the rise.
@@ -167,107 +168,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-**`src/components/Snowfall.tsx`** — the snowfall.
-
-```tsx
-"use client";
-import { useEffect, useRef } from "react";
-
-type Flake = { x: number; y: number; r: number; speed: number; drift: number; phase: number; alpha: number };
-
-/** Gentle snowfall behind the page content. Off for reduced-motion users and when the tab is hidden. */
-export default function Snowfall({ enabled = true, density = 1 }: { enabled?: boolean; density?: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx || !enabled) return;
-
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let flakes: Flake[] = [];
-    let raf = 0;
-    let w = 0;
-    let h = 0;
-    let last = 0;
-
-    const make = (anywhere: boolean): Flake => ({
-      x: Math.random() * w,
-      y: anywhere ? Math.random() * h : -8,
-      r: 1.2 + Math.random() * 2.3,
-      speed: 18 + Math.random() * 36, // pixels per second
-      drift: 8 + Math.random() * 18,
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.55 + Math.random() * 0.45,
-    });
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.round(Math.min(110, (w * h) / 14000) * density);
-      flakes = Array.from({ length: count }, () => make(true));
-    };
-
-    const frame = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
-      last = now;
-      ctx.clearRect(0, 0, w, h);
-      for (const f of flakes) {
-        f.y += f.speed * dt;
-        f.phase += dt * 0.8;
-        if (f.y > h + 8) Object.assign(f, make(false));
-        const x = f.x + Math.sin(f.phase) * f.drift;
-        // pale-blue halo so white flakes stay visible on a white page
-        ctx.fillStyle = `rgba(125, 195, 238, ${f.alpha * 0.55})`;
-        ctx.beginPath();
-        ctx.arc(x, f.y, f.r + 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.beginPath();
-        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      raf = requestAnimationFrame(frame);
-    };
-
-    const start = () => {
-      if (raf || reduce.matches || document.hidden) return;
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-    const stop = () => {
-      cancelAnimationFrame(raf);
-      raf = 0;
-    };
-    const onVisibility = () => (document.hidden ? stop() : start());
-    const onMotionPref = () => {
-      if (reduce.matches) {
-        stop();
-        ctx.clearRect(0, 0, w, h);
-      } else start();
-    };
-
-    resize();
-    start();
-    window.addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", onVisibility);
-    reduce.addEventListener("change", onMotionPref);
-    return () => {
-      stop();
-      window.removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVisibility);
-      reduce.removeEventListener("change", onMotionPref);
-    };
-  }, [enabled, density]);
-
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0" />;
-}
-```
+**`src/components/Snowfall.tsx`** — the snowfall. The file in the repo is the source of truth (an earlier copy lived here and went out of date).
 
 To add the “Let it snow” switch, keep a boolean in a small client component in the header, save it in `localStorage`, and pass it as `enabled`.

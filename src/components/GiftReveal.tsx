@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
 import { RotateCcw, Star } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Button from "./Button";
 
 type Phase = "closed" | "opening" | "open";
@@ -102,7 +102,7 @@ function OpenBox() {
 
 /**
  * Gift-unwrap reveal (docs/theme.md, Motion). Tap: wiggle 300 ms, ribbon off 250 ms, lid lifts 400 ms,
- * card rises with a spring (600 ms), 1 s confetti burst. Later visits start open, with Replay.
+ * card rises with a spring (600 ms), 1 s confetti burst (20 pieces, CSS keyframes). Later visits start open, with Replay.
  * Reduced motion: one 200 ms fade to the open card.
  */
 export default function GiftReveal({
@@ -122,7 +122,7 @@ export default function GiftReveal({
   const [phase, setPhase] = useState<Phase | null>(null);
   const [burst, setBurst] = useState(0);
   const [scope, animate] = useAnimate();
-  const confetti = useMemo(() => pieces(30), []);
+  const confetti = useMemo(() => pieces(20), []);
 
   useEffect(() => {
     let seen = false;
@@ -229,19 +229,24 @@ export default function GiftReveal({
             {!reduce && burst > 0 && (
               <div key={burst} aria-hidden="true" className="pointer-events-none absolute top-[45%] left-1/2 z-20">
                 {confetti.map((p, i) => (
-                  <motion.span
+                  // CSS keyframes (transform and opacity only) run on the compositor, so a busy main
+                  // thread can't stall the burst on slower phones.
+                  <span
                     key={i}
-                    className="absolute block"
-                    style={{
-                      width: p.w,
-                      height: p.h,
-                      background: p.color,
-                      borderRadius: p.round ? 999 : 2,
-                      boxShadow: p.round ? "0 0 0 1.5px var(--color-sky)" : undefined,
-                    }}
-                    initial={{ x: 0, y: 0, rotate: 0, opacity: 1, scale: 0.6 }}
-                    animate={{ x: p.x, y: [0, p.y, p.y + 90], rotate: p.rotate, opacity: [1, 1, 0], scale: 1 }}
-                    transition={{ duration: 1, delay: p.delay, ease: "easeOut" }}
+                    className="confetti absolute block"
+                    style={
+                      {
+                        width: p.w,
+                        height: p.h,
+                        background: p.color,
+                        borderRadius: p.round ? 999 : 2,
+                        boxShadow: p.round ? "0 0 0 1.5px var(--color-sky)" : undefined,
+                        "--x": `${p.x.toFixed(1)}px`,
+                        "--y": `${p.y.toFixed(1)}px`,
+                        "--r": `${p.rotate.toFixed(0)}deg`,
+                        animationDelay: `${(p.delay * 1000).toFixed(0)}ms`,
+                      } as CSSProperties
+                    }
                   />
                 ))}
               </div>

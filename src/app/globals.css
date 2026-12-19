@@ -34,6 +34,18 @@
   100% { transform: translateX(100%); }
 }
 
+/* Reveal confetti: each piece sets --x, --y (burst end) and --r (spin); it then falls 90px and fades. */
+.confetti {
+  animation: confetti 1s ease-out both;
+  will-change: transform, opacity;
+}
+
+@keyframes confetti {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6); opacity: 1; }
+  50% { transform: translate3d(calc(var(--x) * 0.8), var(--y), 0) rotate(calc(var(--r) * 0.6)) scale(1); opacity: 1; }
+  100% { transform: translate3d(var(--x), calc(var(--y) + 90px), 0) rotate(var(--r)) scale(1); opacity: 0; }
+}
+
 @keyframes rays {
   to { transform: rotate(360deg); }
 }

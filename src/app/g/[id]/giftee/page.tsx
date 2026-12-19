@@ -2,7 +2,7 @@
 
 import { Check, CheckCircle2, Copy, ExternalLink, Info, MapPin, Package, PackageCheck, ShoppingBag, Snowflake, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import Card from "@/components/Card";
 import GiftReveal from "@/components/GiftReveal";
@@ -12,7 +12,7 @@ import Screen, { SectionTitle } from "@/components/Screen";
 import { CardsSkeleton, EmptyState, ErrorState, InlineError } from "@/components/States";
 import { api } from "@/lib/api";
 import { isApiError } from "@/lib/errors";
-import { formatDate, formatInr, storeName } from "@/lib/format";
+import { formatInr, formatIstLong, storeName } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import type { Address, GiftStatus, Giftee, Group } from "@/lib/types";
 
@@ -331,6 +331,15 @@ function Reveal({ group }: { group: Group }) {
   );
   // null until the box is open; "animated" delays the details until the unwrap settles.
   const [revealed, setRevealed] = useState<null | "instant" | "animated">(null);
+  // After an animated unwrap, mount the details once the card's spring has settled (~650 ms),
+  // so their first render doesn't land on the busiest frames of the reveal.
+  const settle = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(settle.current), []);
+  const onRevealed = (animated: boolean) => {
+    if (!animated) return setRevealed("instant");
+    // A transition lets React split the details' render around animation frames.
+    settle.current = window.setTimeout(() => startTransition(() => setRevealed("animated")), 650);
+  };
   const reduce = useReducedMotion() ?? false;
 
   if (giftee.error && !giftee.data) {
@@ -348,14 +357,14 @@ function Reveal({ group }: { group: Group }) {
         <GiftReveal
           name={g.displayName}
           storageKey={`santa:unwrapped:${group.id}:${g.displayName}`}
-          onRevealed={animated => setRevealed(animated ? "animated" : "instant")}
+          onRevealed={onRevealed}
         />
       </section>
       {revealed && (
         <motion.div
           initial={reduce || revealed === "instant" ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.9 }}
+          transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.25 }}
         >
           <GifteeDetails group={group} giftee={g} setGiftee={next => giftee.setData(next)} />
         </motion.div>
@@ -383,7 +392,7 @@ export default function GifteePage() {
               </Button>
             }
           >
-            Names are drawn on {formatDate(group.lockAt)}, or earlier if the organiser starts the draw. Your giftee will be wrapped and waiting here.
+            Names are drawn on {formatIstLong(new Date(group.lockAt))}, or earlier if the organiser starts the draw. Your giftee will be wrapped and waiting here.
           </EmptyState>
         </Card>
       ) : (

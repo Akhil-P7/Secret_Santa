@@ -1,7 +1,31 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-type Flake = { x: number; y: number; r: number; speed: number; drift: number; phase: number; alpha: number };
+type Flake = { x: number; y: number; speed: number; drift: number; phase: number; alpha: number; sprite: number };
+
+/** Sprite radii; each flake uses the nearest. Drawing a pre-rendered sprite is much cheaper than two arcs. */
+const RADII = [1.4, 2, 2.6, 3.2];
+/** Redraw at most ~30 times a second: flakes move under 2 px a frame, so it looks the same and costs half. */
+const FRAME_MS = 1000 / 30 - 2;
+
+/** A flake with its pale-blue halo (so white flakes stay visible on a white page), at the canvas's pixel ratio. */
+function sprite(r: number, dpr: number) {
+  const size = Math.ceil((r + 1) * 2 * dpr) + 2;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (!g) return c;
+  const mid = size / 2;
+  g.fillStyle = "rgba(125, 195, 238, 0.55)";
+  g.beginPath();
+  g.arc(mid, mid, (r + 0.9) * dpr, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#fff";
+  g.beginPath();
+  g.arc(mid, mid, r * dpr, 0, Math.PI * 2);
+  g.fill();
+  return c;
+}
 
 /** Gentle snowfall behind the page content. Off for reduced-motion users and when the tab is hidden. */
 export default function Snowfall({ enabled = true, density = 1 }: { enabled?: boolean; density?: number }) {
@@ -18,19 +42,23 @@ export default function Snowfall({ enabled = true, density = 1 }: { enabled?: bo
     let w = 0;
     let h = 0;
     let last = 0;
+    let drawn = 0;
+    let sprites: HTMLCanvasElement[] = [];
 
     const make = (anywhere: boolean): Flake => ({
       x: Math.random() * w,
       y: anywhere ? Math.random() * h : -8,
-      r: 1.2 + Math.random() * 2.3,
       speed: 18 + Math.random() * 36, // pixels per second
       drift: 8 + Math.random() * 18,
       phase: Math.random() * Math.PI * 2,
       alpha: 0.55 + Math.random() * 0.45,
+      sprite: Math.floor(Math.random() * RADII.length),
     });
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Soft dots don't need full phone density; 1.5x keeps them crisp and the canvas small.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      sprites = RADII.map(r => sprite(r, dpr));
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
@@ -43,25 +71,22 @@ export default function Snowfall({ enabled = true, density = 1 }: { enabled?: bo
     };
 
     const frame = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.05);
+      raf = requestAnimationFrame(frame);
+      if (now - drawn < FRAME_MS) return;
+      drawn = now;
+      const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       ctx.clearRect(0, 0, w, h);
       for (const f of flakes) {
         f.y += f.speed * dt;
         f.phase += dt * 0.8;
         if (f.y > h + 8) Object.assign(f, make(false));
-        const x = f.x + Math.sin(f.phase) * f.drift;
-        // pale-blue halo so white flakes stay visible on a white page
-        ctx.fillStyle = `rgba(125, 195, 238, ${f.alpha * 0.55})`;
-        ctx.beginPath();
-        ctx.arc(x, f.y, f.r + 0.9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.beginPath();
-        ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        const img = sprites[f.sprite];
+        const half = img.width / 2 / (canvas.width / w);
+        ctx.globalAlpha = f.alpha;
+        ctx.drawImage(img, f.x + Math.sin(f.phase) * f.drift - half, f.y - half, half * 2, half * 2);
       }
-      raf = requestAnimationFrame(frame);
+      ctx.globalAlpha = 1;
     };
 
     const start = () => {
