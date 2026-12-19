@@ -2,6 +2,23 @@
 
 Owner: UI agent, local branch `ui`, published to `main` only (rebase first, never force). Newest entries at the top.
 
+## Sun 20 Dec, 02:45 IST: polish pass at 390 px (demo-path order)
+
+Reviewed live at 390 px (and 1280 px for the changed screens): landing, sign-in, create group, invite, group home, my wishes, rules, members, my giftee, reveal day, my groups.
+
+- **Landing, first screen:** the title broke as "Secret Santa / , Sorted" and the snowy scene sat behind a second card (named after the theme, with blur smudges at its corners). Now one hero: gift, "Secret Santa, / *Sorted*", the one-line pitch, Get started, Sign in, then the full scene. All of it fits on a 390 × 844 screen.
+- **Create group, dates in IST:** the native date-and-time field showed "22-12-2026 01:00" (a 1 am default, 24-hour, no timezone). Now: a date picker plus a "Time (IST)" list in 12-hour, half-hour steps, defaulting to 9:00 pm. Both are read as IST whatever the phone's timezone, and a line underneath repeats the choice in words ("Locks Tue, 22 Dec at 9:00 pm IST, in 2 days 18 hours"; "Reveal on Fri, 25 Dec at 6:00 pm IST"). Every date in the app now formats in IST, and invite and draw deadlines include the time.
+- **Draw card:** organisers no longer see a "Run the draw" button that can only fail; with fewer than 3 people it says "Only you so far. Share the invite to draw early."
+- **Empty states:** My groups shows a single primary "Create your first group" (it had two create buttons); the Reveal day title lost a stray icon the other titles don't have.
+- **Reveal smoothness** (headless Chromium, CPU throttled 4×, Chrome's mid-tier mobile preset; averages of 3–4 runs; no GPU, so it overstates real costs):
+
+  | Snow | Before | Confetti as CSS, details deferred | + cheaper snow |
+  | --- | --- | --- | --- |
+  | on | 26 fps, p95 frame 122 ms | 35 fps, 56 ms | 43 fps, 50 ms |
+  | off | 35 fps, 100 ms | 47 fps, 39 ms | 47 fps, 38 ms |
+
+  Changes: confetti is 20 pieces (was 30) animated with CSS keyframes on transform and opacity, instead of Motion animating each piece's x, y and rotation in JavaScript. The giftee details mount ~650 ms after the box opens, inside a React transition, instead of at the busiest moment. Snow draws pre-rendered sprites at ~30 fps with the canvas capped at 1.5× density. The remaining cost is mostly handing layers to the compositor, which headless Chromium does in software; check on a real mid-range Android phone.
+
 ## Sun 20 Dec, 02:00 IST: dropout touches only the affected Santas
 
 The e2e run now records every remaining member's My giftee screen (giftee name, wishes, address, gift status; the notice banner excluded) before Aman is removed, then revisits all four afterwards. A member counts as affected when their giftee's name changed. Checks: an affected Santa sees the "Your giftee changed" notice and a fresh box; an unaffected one sees no notice, no fresh box and an identical screen; 1–2 Santas are affected, including Aman's Santa; giftees stay unique and the Priya/Rohan rule still holds.
@@ -10,6 +27,7 @@ The e2e run now records every remaining member's My giftee screen (giftee name, 
 | --- | --- | --- | --- | --- | --- |
 | 1 | Rohan | Rohan (Aman → Meera) | Rohan only | Asher, Priya, Meera | 0 |
 | 2 | Meera | Meera (Aman → Priya) | Meera only | Asher, Priya, Rohan | 0 |
+| 3 (after the polish pass) | Rohan | Rohan (Aman → Asher) | Rohan only | Asher, Priya, Meera | 0 |
 
 Both draws needed only one reassignment. The two-Santa case (when handing Aman's giftee to Aman's Santa would break a rule or make a self-match) did not come up; the same checks cover it.
 
