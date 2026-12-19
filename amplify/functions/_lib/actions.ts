@@ -23,8 +23,23 @@ export async function actions(input: Input, g: Group, m: Membership) {
   const groupId = g.id, userId = m.userId;
   const organiser = g.organiserId === userId;
   switch(op) {
-    case "getGroup": return publicGroup(g,m);
-    case "listGroupMembers": return (await rows("Membership",groupId)).map(row=>visibleMember(row,organiser));
+    case "getGroup": {
+      const result = publicGroup(g,m);
+      if (!organiser) return result;
+      // The exchange router can count current assignments without granting the groups router access.
+      const members = await rows("Membership", groupId);
+      const activeIds = new Set(members.filter(row => row.status === "ACTIVE").map(row => row.userId));
+      const assignments = g.drawId ? await rows("Assignment", groupId) : [];
+      const sentCount = assignments.filter(row => row.drawId === g.drawId &&
+        row.giftStatus === "SENT" && activeIds.has(row.giverId)).length;
+      // A repair, shipment or membership change between queries requires a fresh snapshot.
+      if ((await get("Group",groupId))?.version !== g.version) throw new Failure("CONFLICT");
+      return { ...result, memberCount: activeIds.size, sentCount };
+    }
+    case "listGroupMembers":
+      return (await rows("Membership",groupId)).map(row => ({
+        ...visibleMember(row,organiser), isMe: row.userId === userId,
+      }));
     case "updateDisplayName": {
       const row = {...m,displayName:args.displayName};
       await commit(g,[put("Membership",row)]);

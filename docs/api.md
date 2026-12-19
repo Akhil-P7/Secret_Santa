@@ -2,21 +2,23 @@
 
 ## Breaking changes
 
+20 Dec UI follow-up preserves all operation arguments, GraphQL result types and query/mutation kinds. For fewer than three active members, runDraw now reports VALIDATION with a specific detail code. Older handlers used DRAW_IMPOSSIBLE even for this case. Infeasible matching with at least three participants still returns DRAW_IMPOSSIBLE.
+
 The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Select code, message and data together.
 
 ## Calling from the UI
 
-Use Cognito userPool auth. Call client.queries or client.mutations with a single object of the arguments below. Check GraphQL errors first. On success result.data is {code: null, message: null, data: payload}. On rejection it is {code, message, data: null}, except DRAW_IMPOSSIBLE carries {blockedGivers: string[], reachableReceivers: string[]} as display names in data. The payload is AWSJSON, parse it once if returned as a string. Raw GraphQL selects { code message data }. Never send the caller ID. Use the generated API endpoint and auth configuration from amplify_outputs.json.
+Use Cognito userPool auth. Call client.queries or client.mutations with a single object of the arguments below. Check GraphQL errors first. On success result.data is {code: null, message: null, data: payload}. On rejection it is {code, message, data: null}, except the small-group case below and DRAW_IMPOSSIBLE, which carries {blockedGivers: string[], reachableReceivers: string[]} as display names in data. The payload is AWSJSON, parse it once if returned as a string. Raw GraphQL selects { code message data }. Never send the caller ID. Use the generated API endpoint and auth configuration from amplify_outputs.json.
 
-Every row includes NOT_SIGNED_IN and VALIDATION. Live on main means deployed by Hosting job 8. The five-user sandbox runs are separate from deployment verification. AppSync may reject unauthenticated or malformed requests before Lambda. G adds GROUP_NOT_FOUND and NOT_MEMBER (inactive or unknown memberships fail closed). O adds NOT_ORGANISER. W adds CONFLICT after three retries. Stubs can return NOT_IMPLEMENTED. GROUP_LOCKED includes a wrong lifecycle state. Use the code for control flow. All IDs are strings. Q means query and M means mutation.
+Every row includes NOT_SIGNED_IN and VALIDATION. Hosting job 8 deployed the original operations. The UI request additions are documented below. The five-user sandbox runs are separate from deployment verification. AppSync may reject unauthenticated or malformed requests before Lambda. G adds GROUP_NOT_FOUND and NOT_MEMBER (inactive or unknown memberships fail closed). O adds NOT_ORGANISER. W adds CONFLICT after three retries. Stubs can return NOT_IMPLEMENTED. GROUP_LOCKED includes a wrong lifecycle state. Use the code for control flow. All IDs are strings. Q means query and M means mutation.
 
 | Phase | Operation and arguments | Success payload | Additional errors | Status |
 | --- | --- | --- | --- | --- |
 | A | M createGroup(group: GroupForm) | Group | W | live on main |
-| A | Q getGroup(groupId) | Group | G | live on main |
-| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | live on main |
+| A | Q getGroup(groupId) | Group with organiser counts | G CONFLICT | live on main |
+| A | Q getGroupByInvite(code) | {name, organiserDisplayName, status, lockAt} | GROUP_NOT_FOUND | live on main |
 | A | Q listMyGroups() | Group[] | none | live on main |
-| A | Q listGroupMembers(groupId) | Member[] | G | live on main |
+| A | Q listGroupMembers(groupId) | (Member & {isMe: boolean})[] | G | live on main |
 | A | M updateDisplayName(groupId, displayName) | Member | G W | live on main |
 | A | M joinGroup(inviteCode) | Group | GROUP_NOT_FOUND GROUP_FULL GROUP_LOCKED W | live on main |
 | A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | live on main |
@@ -41,6 +43,13 @@ Every row includes NOT_SIGNED_IN and VALIDATION. Live on main means deployed by 
 | D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | live on main |
 | D | M askQuestion(groupId, direction, text) | Question | G W GROUP_LOCKED | live on main |
 | D | M answerQuestion(groupId, id, answer) | Question | G W GROUP_LOCKED | live on main |
+
+## UI request additions
+
+- On listGroupMembers every row includes isMe. Only the signed-in member has true, even with identical display names. The organiser still receives userId for targeting actions. Other users never receive roster IDs.
+- getGroup returns memberCount and sentCount only to the organiser. These count ACTIVE memberships and current SENT assignments. Before the draw sentCount is zero. Neither field appears in other group responses.
+- An authenticated invite preview exposes only the group name, organiser display name, status and UTC lockAt. Treat an OPEN group as closed to joins at or after lockAt.
+- For fewer than three ACTIVE members runDraw returns code VALIDATION and data {code: "NOT_ENOUGH_MEMBERS", minimum: 3, activeCount: number}. The live adapter exposes the secondary code as error.data.code. No write occurs.
 
 ## Payloads and form fields
 

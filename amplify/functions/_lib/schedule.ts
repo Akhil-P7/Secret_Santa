@@ -33,7 +33,7 @@ export async function scheduledDraw(id: string) {
       if(!g || Date.parse(g.lockAt)>Date.now()) throw new Error("Group not yet due");
       return await runDraw(g,"schedule-"+id);
     } catch(e) {
-      if(e instanceof Failure && e.code==="DRAW_IMPOSSIBLE") return {code:e.code};
+      if(e instanceof Failure && (e.code==="DRAW_IMPOSSIBLE" || e.code==="VALIDATION")) return {code:e.code};
       if(!conflict(e) || attempt===3) throw new Error("Scheduled draw failed");
       await new Promise(resolve=>setTimeout(resolve,50*2**attempt));
     }
