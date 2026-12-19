@@ -2,7 +2,7 @@
 
 ## Breaking changes
 
-The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Until the new schema deploys, request only code and message. New fields are marked planned.
+The original 22 stubs return OperationError only. Phase 0 retains their argument names and query/mutation kinds and extends the response to OperationResult. Old FORBIDDEN and INVALID_INPUT become the specific codes below. Until the new schema deploys, request only code and message. The seven new fields are stubs until their listed phase.
 
 ## Calling from the UI
 
@@ -14,17 +14,17 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 | --- | --- | --- | --- | --- |
 | A | M createGroup(group: GroupForm) | Group | W | stub |
 | A | Q getGroup(groupId) | Group | G | stub |
-| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | planned |
+| A | Q getGroupByInvite(code) | {name, organiserDisplayName} | GROUP_NOT_FOUND | stub |
 | A | Q listMyGroups() | Group[] | none | stub |
 | A | Q listGroupMembers(groupId) | Member[] | G | stub |
 | A | M updateDisplayName(groupId, displayName) | Member | G W | stub |
 | A | M joinGroup(inviteCode) | Group | GROUP_NOT_FOUND GROUP_FULL GROUP_LOCKED W | stub |
-| A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | planned |
-| A | M updateWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | planned |
-| A | M deleteWish(groupId, rank: Int) | Ack | G W WISH_LOCKED | planned |
+| A | M createWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | stub |
+| A | M updateWish(groupId, wish: WishForm) | Wish | G W OVER_BUDGET WISH_LOCKED | stub |
+| A | M deleteWish(groupId, rank: Int) | Ack | G W WISH_LOCKED | stub |
 | A | Q listMyWishes(groupId) | Wish[] | G | stub |
 | A | M saveAddress(groupId, address: AddressForm) | AddressForm | G W ADDRESS_LOCKED | stub |
-| A | Q getMyAddress(groupId) | AddressForm or null | G ADDRESS_LOCKED | planned |
+| A | Q getMyAddress(groupId) | AddressForm or null | G ADDRESS_LOCKED | stub |
 | A | M castBudgetVote(groupId, amount: Int) | {amount: number} | G W GROUP_LOCKED | stub |
 | A | Q getBudgetSummary(groupId) | {voteCount, myVote: number or null} before draw, {budgetInr} afterwards | G | stub |
 | A | M addExclusion(groupId, giverId, receiverId, bothWays: Boolean) | Rule | G O W GROUP_LOCKED | stub |
@@ -35,10 +35,10 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 | B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | stub |
 | C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | stub |
 | C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | stub |
-| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | planned |
+| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | stub |
 | D | Q revealSanta(groupId) | {displayName} | G GROUP_LOCKED | stub |
 | D | Q listQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
-| D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | planned |
+| D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
 | D | M askQuestion(groupId, direction, text) | Question | G W GROUP_LOCKED | stub |
 | D | M answerQuestion(groupId, id, answer) | Question | G W GROUP_LOCKED | stub |
 

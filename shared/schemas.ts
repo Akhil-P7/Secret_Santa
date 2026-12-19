@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-const text = z.string().trim().min(1);
-const optionalText = z.string().trim().nullish();
+const text = z.string().trim().min(1).max(256);
+const optionalText = z.string().trim().max(512).nullish();
 const rupees = z.number().int().positive().max(2_147_483_647);
 
 export const addressSchema = z.strictObject({
@@ -21,8 +21,8 @@ export const groupCreationSchema = z.strictObject({
   lockAt: z.iso.datetime({ offset: true }),
   revealAt: z.iso.datetime({ offset: true }),
   exchangeMode: z.enum(["SHIP", "IN_PERSON"]),
-}).refine(group => group.budgetMaxInr >= group.budgetMinInr, {
-  path: ["budgetMaxInr"], message: "Maximum must cover the minimum.",
+}).refine(group => group.budgetMaxInr > group.budgetMinInr, {
+  path: ["budgetMaxInr"], message: "Maximum must exceed the minimum.",
 }).refine(group => Date.parse(group.revealAt) > Date.parse(group.lockAt), {
   path: ["revealAt"], message: "Reveal must follow lock time.",
 }).refine(group => Date.parse(group.lockAt) > Date.now(), {
@@ -36,7 +36,7 @@ export function wishSchema(budgetInr: number) {
     title: text,
     priceInr: rupees.max(budgetInr),
     url: z.preprocess(value => value === "" ? undefined : value,
-      z.string().startsWith("https://").pipe(z.url({ protocol: /^https$/ })).nullish()),
+      z.string().max(2048).startsWith("https://").pipe(z.url({ protocol: /^https$/ })).nullish()),
     notes: optionalText,
   });
 }
@@ -55,8 +55,15 @@ const distinctPair = (pair: z.infer<typeof exclusionInput>) => pair.giverId !== 
 export const operationInputs = {
   createGroup: z.strictObject({ group: groupCreationSchema }),
   getGroup: groupInput,
+  getGroupByInvite: z.strictObject({ code: z.string().regex(/^[A-Za-z0-9_-]{10}$/) }),
+  createWish: groupInput.extend({ wish: wishSchema(2_147_483_647) }),
+  updateWish: groupInput.extend({ wish: wishSchema(2_147_483_647) }),
+  deleteWish: groupInput.extend({ rank: z.number().int().min(1).max(3) }),
+  markGiftReceived: groupInput,
+  getMyAddress: groupInput,
+  listMyQuestions: groupInput,
   listGroupMembers: groupInput,
-  joinGroup: z.strictObject({ inviteCode: text }),
+  joinGroup: z.strictObject({ inviteCode: z.string().regex(/^[A-Za-z0-9_-]{10}$/) }),
   castBudgetVote: groupInput.extend(voteSchema.shape),
   getBudgetSummary: groupInput,
   saveAddress: groupInput.extend({ address: addressSchema }),
