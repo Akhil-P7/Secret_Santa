@@ -25,17 +25,22 @@ export type Group = GroupForm & {
   budgetInr: number | null;
   isOrganiser: boolean;
   giftReceived: boolean;
+  /** Organiser only: ACTIVE members. */
+  memberCount?: number;
+  /** Organiser only: current assignments marked SENT (0 before the draw). */
+  sentCount?: number;
 };
 
-export type InvitePreview = { name: string; organiserDisplayName: string };
+/** Joins close at lockAt even while status is still OPEN. */
+export type InvitePreview = { name: string; organiserDisplayName: string; status: GroupStatus; lockAt: string };
 
 export type Member = {
   displayName: string;
   status: MemberStatus;
   /** Only organisers receive this (for rules and removals). */
   userId?: string;
-  /** Requested in docs/ui-requests.md; not in the contract yet. */
-  isMe?: boolean;
+  /** True only for the signed-in member. */
+  isMe: boolean;
 };
 
 export type WishForm = {

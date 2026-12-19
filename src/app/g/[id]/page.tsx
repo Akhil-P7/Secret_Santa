@@ -43,10 +43,10 @@ function DrawCard({ group, onDrawn }: { group: Group; onDrawn: () => void }) {
       setOpen(false);
       onDrawn();
     } catch (e) {
-      // The only invalid input a draw can have is too few people (api.md: 3–50 active members).
+      const detail = isApiError(e) ? (e.data as { code?: string; activeCount?: number; minimum?: number } | null) : null;
       setError(
-        isApiError(e) && e.code === "VALIDATION"
-          ? "You need at least 3 people to draw names. Share the invite link and try again."
+        detail?.code === "NOT_ENOUGH_MEMBERS"
+          ? `You need at least ${detail.minimum ?? 3} people to draw names, and ${detail.activeCount === 1 ? "only you have" : `${detail.activeCount ?? "fewer"} have`} joined. Share the invite link and try again.`
           : friendlyMessage(e),
       );
       if (isApiError(e) && e.code === "DRAW_IMPOSSIBLE") requestId.current = newRequestId();
@@ -237,6 +237,26 @@ function BudgetCard({ group }: { group: Group }) {
   );
 }
 
+/** Organiser-only overview: counts, never who sent what (design.md privacy table). */
+function GiftProgress({ sent, total }: { sent: number; total: number }) {
+  const pct = total > 0 ? Math.round((sent / total) * 100) : 0;
+  return (
+    <Card className="grid gap-3">
+      <h2 className="font-display text-xl leading-7 font-semibold">Gift progress</h2>
+      <p className="text-slate">
+        <strong className="text-midnight tabular">
+          {sent} of {total}
+        </strong>{" "}
+        gifts are on their way.
+      </p>
+      <div role="progressbar" aria-label="Gifts sent" aria-valuemin={0} aria-valuemax={total} aria-valuenow={sent} className="h-3 overflow-hidden rounded-full bg-ice-100">
+        <div className="h-full rounded-full bg-glacier transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+      <p className="text-[13px] leading-[18px] text-slate">Only counts are shown, so nobody&apos;s pairing is revealed.</p>
+    </Card>
+  );
+}
+
 export default function GroupHome() {
   const { data: group, reload, error } = useGroupContext();
   const [justDrew, setJustDrew] = useState(false);
@@ -264,6 +284,9 @@ export default function GroupHome() {
             />
           ) : (
             <StatusCard group={group} />
+          )}
+          {group.status !== "OPEN" && group.isOrganiser && group.memberCount != null && group.sentCount != null && (
+            <GiftProgress sent={group.sentCount} total={group.memberCount} />
           )}
           <WishesCard group={group} />
         </div>

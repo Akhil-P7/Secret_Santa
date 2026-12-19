@@ -2,6 +2,30 @@
 
 Owner: UI agent, local branch `ui`, published to `main` only (rebase first, never force). Newest entries at the top.
 
+## Sun 20 Dec, 01:30 IST: end-to-end demo path against the backend sandbox
+
+Playwright (via `npx`, outside the repo) drove the production build on :3001 against the backend sandbox with five test accounts (Asher organises; Priya, Rohan, Meera and Aman join). Result: **all steps pass**.
+
+| Step | Result |
+| --- | --- |
+| Create group (₹300–₹1,000, shipped) | pass; invite code is 10 characters |
+| Four members join through the invite link and set their names | pass |
+| Each adds a wish, saves an address and votes on the budget | pass; budget settled at ₹550 |
+| Organiser adds a rule: Priya and Rohan can't draw each other | pass |
+| Members list | pass; 5 people, Asher marked "(you)" (`isMe` live) |
+| Draw, then each of the five unwraps | pass; giftees unique, nobody drew themselves, rule respected |
+| Organiser removes Aman after the draw | pass; Aman's Santa sees "Your giftee changed" and a new box to unwrap, with a different giftee |
+| Priya marks Bought, then Sent | pass |
+| Priya's giftee marks "Gift received" | pass |
+| My groups | pass |
+
+Bugs found and fixed:
+- **createGroup returned VALIDATION for every request** (first run). The cause was in the backend: the router read `event.info.fieldName`, but Amplify's Lambda resolver sends `fieldName` at the top level. The backend agent fixed it in its sandbox; nothing to change in the UI.
+- Return visits to My giftee waited 1.3 s for the details to fade in after an unwrap that had already happened. Details now appear at once; the delay applies only straight after the unwrap animation.
+- After a dropout, the affected Santa saw the new name already open. The "unwrapped" flag is now kept per giftee, so a new giftee comes as a new box (the notice still explains why).
+
+Also in this push (backend shipped on main 066b820): organiser gift progress ("N of M gifts are on their way") from `getGroup` counts; the join page shows a locked invite instead of a Join button; the draw explains `NOT_ENOUGH_MEMBERS` with the minimum and the current count.
+
 ## Sun 20 Dec, early morning: sign-in and reduced motion
 
 - Sign-in (Cognito Authenticator) restyled to the theme: pill segmented tabs, 48 px inputs with Ice borders and 16 px corners, password field and show-password button as one field, pill buttons, Berry error alert, sentence-case copy and kinder messages through Amplify I18n vocabularies. Screenshots reviewed at 390 and 1280: sign in, create account, wrong password.

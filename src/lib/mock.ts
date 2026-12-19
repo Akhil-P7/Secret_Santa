@@ -309,10 +309,16 @@ function organiserGroup(groupId: string) {
   return g;
 }
 
-function publicGroup(g: MockGroup): Group {
+function publicGroup(g: MockGroup, withCounts = false): Group {
   const { members: _m, wishes: _w, votes: _v, addresses: _a, rules: _r, myGiftee: _g, mySanta: _s, ...rest } = g;
   void [_m, _w, _v, _a, _r, _g, _s];
-  return clone({ ...rest, isOrganiser: g.organiserId === ME });
+  const organiser = g.organiserId === ME;
+  // Like the API: counts only on getGroup, only for the organiser.
+  const counts =
+    withCounts && organiser
+      ? { memberCount: g.members.filter(m => m.status === "ACTIVE").length, sentCount: g.status === "OPEN" ? 0 : g.myGiftee?.giftStatus === "SENT" ? 2 : 1 }
+      : {};
+  return clone({ ...rest, isOrganiser: organiser, ...counts });
 }
 
 function wishLimit(g: MockGroup) {
@@ -381,21 +387,21 @@ export const mock: Operations = {
 
   async getGroup({ groupId }) {
     await gate("getGroup");
-    return publicGroup(memberGroup(groupId));
+    return publicGroup(memberGroup(groupId), true);
   },
 
   async getGroupByInvite({ code }) {
     await gate("getGroupByInvite");
     const g = load().groups.find(x => x.inviteCode === code.trim());
     if (!g) fail("GROUP_NOT_FOUND");
-    return { name: g.name, organiserDisplayName: PEOPLE[g.organiserId] ?? "Your organiser" };
+    return { name: g.name, organiserDisplayName: PEOPLE[g.organiserId] ?? "Your organiser", status: g.status, lockAt: g.lockAt };
   },
 
   async listMyGroups() {
     await gate("listMyGroups");
     return load()
       .groups.filter(g => g.members.some(m => m.userId === ME && m.status === "ACTIVE"))
-      .map(publicGroup);
+      .map(g => publicGroup(g));
   },
 
   async listGroupMembers({ groupId }) {
@@ -563,7 +569,7 @@ export const mock: Operations = {
       fail("GROUP_LOCKED");
     }
     const active = g.members.filter(m => m.status === "ACTIVE");
-    if (active.length < 3) fail("VALIDATION", "Draw needs at least 3 members");
+    if (active.length < 3) fail("VALIDATION", "Draw needs at least 3 members", { code: "NOT_ENOUGH_MEMBERS", minimum: 3, activeCount: active.length });
     const votes = Object.entries(g.votes)
       .filter(([u]) => active.some(m => m.userId === u))
       .map(([, v]) => v);

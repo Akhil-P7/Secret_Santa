@@ -1,6 +1,6 @@
 "use client";
 
-import { PartyPopper } from "lucide-react";
+import { Lock, PartyPopper } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -81,6 +81,13 @@ export default function JoinPage() {
           <p className="mx-auto max-w-[36ch] text-slate">
             Add up to 3 wishes, vote on the budget in private, and get a secret giftee when names are drawn.
           </p>
+          {invite.data && (invite.data.status !== "OPEN" || Date.parse(invite.data.lockAt) <= Date.now()) ? (
+            <p role="status" className="mx-auto flex max-w-[36ch] items-start gap-2 rounded-2xl bg-ice-100 px-4 py-3 text-left font-bold text-glacier-deep">
+              <Lock aria-hidden="true" className="mt-1 size-4 shrink-0" />
+              This group is locked, so it can&apos;t take new people. Ask the organiser about next year!
+            </p>
+          ) : (
+            <>
           <InlineError error={error} />
           <Button
             onClick={join}
@@ -91,6 +98,8 @@ export default function JoinPage() {
           >
             Join the fun
           </Button>
+            </>
+          )}
         </div>
       </section>
     </Screen>

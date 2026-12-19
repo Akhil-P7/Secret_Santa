@@ -329,7 +329,8 @@ function Reveal({ group }: { group: Group }) {
       return g;
     }),
   );
-  const [revealed, setRevealed] = useState(false);
+  // null until the box is open; "animated" delays the details until the unwrap settles.
+  const [revealed, setRevealed] = useState<null | "instant" | "animated">(null);
   const reduce = useReducedMotion() ?? false;
 
   if (giftee.error && !giftee.data) {
@@ -343,10 +344,19 @@ function Reveal({ group }: { group: Group }) {
     <div className="grid gap-5">
       <NoticeBanner groupId={group.id} />
       <section aria-label="Your giftee" className="frosted overflow-hidden !bg-gradient-to-b from-ice-100 via-frost to-white">
-        <GiftReveal name={g.displayName} storageKey={`santa:unwrapped:${group.id}`} onRevealed={() => setRevealed(true)} />
+        {/* Keyed per giftee: after a dropout repair the Santa unwraps their new giftee. */}
+        <GiftReveal
+          name={g.displayName}
+          storageKey={`santa:unwrapped:${group.id}:${g.displayName}`}
+          onRevealed={animated => setRevealed(animated ? "animated" : "instant")}
+        />
       </section>
       {revealed && (
-        <motion.div initial={reduce ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.9 }}>
+        <motion.div
+          initial={reduce || revealed === "instant" ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.9 }}
+        >
           <GifteeDetails group={group} giftee={g} setGiftee={next => giftee.setData(next)} />
         </motion.div>
       )}

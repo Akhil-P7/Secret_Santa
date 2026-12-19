@@ -114,7 +114,8 @@ export default function GiftReveal({
   name: string;
   /** Remembers that this person already unwrapped, so later visits start open. */
   storageKey: string;
-  onRevealed?: () => void;
+  /** `animated` is false when the box was already open or opened without motion. */
+  onRevealed?: (animated: boolean) => void;
   lead?: string;
 }) {
   const reduce = useReducedMotion() ?? false;
@@ -131,7 +132,7 @@ export default function GiftReveal({
       // ignore
     }
     setPhase(seen ? "open" : "closed");
-    if (seen) onRevealed?.();
+    if (seen) onRevealed?.(false);
     // onRevealed is a callback from the parent; run this once per key.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
@@ -149,7 +150,7 @@ export default function GiftReveal({
     if (reduce) {
       setPhase("open");
       remember();
-      onRevealed?.();
+      onRevealed?.(false);
       return;
     }
     setPhase("opening");
@@ -159,7 +160,7 @@ export default function GiftReveal({
     setPhase("open");
     setBurst(b => b + 1);
     remember();
-    onRevealed?.();
+    onRevealed?.(true);
   }
 
   function replay() {
