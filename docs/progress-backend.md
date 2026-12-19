@@ -1,5 +1,59 @@
 # Backend progress
 
+## Release report, 19 December 2026
+
+Amplify Hosting job 8 deployed e3548bf to main in Mumbai. Build, deploy and verify succeeded from 23:22:51 to 23:28:49 IST. Core A-C passed Hosting jobs 5-7 earlier on Saturday. The UI is maintained in a separate worktree. Deployment confirms the AppSync schema and backend were published. It does not verify live user workflows.
+
+| Operation | Phase | Implemented | Local router test | Live on main |
+| --- | --- | --- | --- | --- |
+| createGroup | A | Yes | Passed | Job 8 |
+| getGroup | A | Yes | Passed | Job 8 |
+| getGroupByInvite | A | Yes | Passed | Job 8 |
+| listMyGroups | A | Yes | Passed | Job 8 |
+| listGroupMembers | A | Yes | Passed | Job 8 |
+| updateDisplayName | A | Yes | Passed | Job 8 |
+| joinGroup | A | Yes | Passed | Job 8 |
+| createWish | A | Yes | Passed | Job 8 |
+| updateWish | A | Yes | Passed | Job 8 |
+| deleteWish | A | Yes | Passed | Job 8 |
+| listMyWishes | A | Yes | Passed | Job 8 |
+| saveAddress | A | Yes | Passed | Job 8 |
+| getMyAddress | A | Yes | Passed | Job 8 |
+| castBudgetVote | A | Yes | Passed | Job 8 |
+| getBudgetSummary | A | Yes | Passed | Job 8 |
+| addExclusion | A | Yes | Passed | Job 8 |
+| removeExclusion | A | Yes | Passed | Job 8 |
+| listExclusions | A | Yes | Passed | Job 8 |
+| leaveGroup | A/C | Yes | Passed | Job 8 |
+| runDraw | B | Yes | Passed | Job 8 |
+| myGiftee | B | Yes | Passed | Job 8 |
+| removeMember | C | Yes | Passed | Job 8 |
+| updateGiftStatus | C | Yes | Passed | Job 8 |
+| markGiftReceived | C | Yes | Passed | Job 8 |
+| revealSanta | D | Yes | Passed | Job 8 |
+| listQuestions | D | Yes | Passed | Job 8 |
+| listMyQuestions | D | Yes | Passed | Job 8 |
+| askQuestion | D | Yes | Passed | Job 8 |
+| answerQuestion | D | Yes | Passed | Job 8 |
+
+### Verification and limits
+
+- Local typecheck, ESLint and Next production build passed. Node test output for e3548bf was 19 tests, 19 pass, 0 fail, 0 skipped. The integration test uses an in-memory SDK substitute. Six extra runs of the core simulation passed before Phase D.
+- The simulation checked a single draw ID over 50 calls, verify() after two simultaneous departures, purchase locking against a racing edit, and all 29 access paths. It also tested scheduled versus manual invocation, time-gated reveal, anonymous replies and private data cleanup. The final expanded simulation also checked organiser removal, one-time notifications, member projections and unlocked wish deletion.
+- Timed warm update with six routers took 207 s versus 286 s for 22 functions, about 28% faster. It missed the 60 s target. Synthesis took 82.5 s and type checks 61.08 s. The local machine was also running a typecheck. The earlier interrupted reload was excluded.
+- The six deployed routers replace the original function registrations. Old unregistered handler files remain in the tree after automatic approval review rejected bulk removal. No scans or general IAM grants were added. The statements below use the sandbox synthesis template. Main uses stack-local references with different logical identifiers. The Scheduler group is dedicated to this stack.
+- Deferred by request: five real sandbox sign-ups, live concurrency and privacy runs, and a timed Scheduler delivery to a real group. No passwords, verification codes or tokens are included in this report. Do not share the local plaintext credentials file. Use synthetic addresses.
+
+### Local sandbox commands
+
+From the backend worktree with the backend sandbox outputs, run the setup command interactively. Enter the base Gmail address and confirm each alias in the terminal. Run the two checks separately after setup. Both sign in fresh.
+
+```powershell
+node --no-experimental-webstorage test/setup-test-users.ts
+node --no-experimental-webstorage test/concurrency.ts
+node --no-experimental-webstorage test/privacy.ts
+```
+
 ## Phase 0
 - Published the API contract in d621c65. Six routers replace 22 registered functions.
 - The contract build passed typecheck, lint, 10 tests and Next build. Twelve local tests pass with router checks.
