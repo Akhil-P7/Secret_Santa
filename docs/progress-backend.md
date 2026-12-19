@@ -1443,3 +1443,38 @@ node --no-experimental-webstorage test/privacy.ts
 - Local integration tests simulate the organiser and scheduler racing on a new group, reveal dates and matched-only replies.
 - Updated api.md for revealSanta and both question list names, creation and replies.
 - Next, check deployment status and record the final table. Real email verification and live concurrency tests remain user-run.
+
+## UI requests, 20 December
+
+- Added isMe, the minimum-member detail code, invite timing and organiser-only counts. Existing GraphQL signatures are unchanged.
+- Integration tests cover same-name users, a departed member, locked previews, member totals, private sent counts and missing caller permissions.
+- The previous timing figures and simulation results above remain separate from live tests. Awaiting explicit owner confirmation before accessing the five accounts.
+- Commit f721816 removed the 22 inactive handler/resource pairs and shared stub.
+- getGroup now uses the exchange router. The generated AppSync invocation policy changed target inside the stack. Router grants and the Scheduler role are unchanged.
+
+### FnGetGroupLambdaDataSourceServiceRoleDefaultPolicyEED3ADBF
+
+```json
+[
+  {
+    "Action": "lambda:InvokeFunction",
+    "Effect": "Allow",
+    "Resource": [
+      {
+        "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfdatasantaexchangelambda356FAC0CArn"
+      },
+      {
+        "Fn::Join": [
+          "",
+          [
+            {
+              "Ref": "referencetoamplifysecretsantasortedbackendsandboxadd0e433bfdatasantaexchangelambda356FAC0CArn"
+            },
+            ":*"
+          ]
+        ]
+      }
+    ]
+  }
+]
+```
