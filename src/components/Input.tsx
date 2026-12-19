@@ -1,6 +1,7 @@
 "use client";
 
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { ChevronDown } from "lucide-react";
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const control =
   "w-full rounded-2xl border-[1.5px] bg-white px-4 text-base text-midnight placeholder:text-slate/80 transition-colors duration-150 focus:border-glacier focus:outline-none focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-glacier";
@@ -90,6 +91,34 @@ const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 });
 
 export default Input;
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & Omit<FieldProps, "counter">;
+
+export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
+  { label, hint, error, optional, id, className = "", children, ...props },
+  ref,
+) {
+  const generated = useId();
+  const selectId = id ?? generated;
+  const border = error ? "border-berry" : "border-ice-200";
+  return (
+    <FieldShell id={selectId} label={label} hint={hint} error={error} optional={optional}>
+      <div className="relative">
+        <select
+          ref={ref}
+          id={selectId}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(selectId, hint, error)}
+          className={`${control} min-h-12 cursor-pointer appearance-none pr-10 ${border} ${className}`}
+          {...props}
+        >
+          {children}
+        </select>
+        <ChevronDown aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3.5 my-auto size-5 text-slate" />
+      </div>
+    </FieldShell>
+  );
+});
 
 type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & FieldProps;
 

@@ -1,35 +1,42 @@
 "use client";
 
-import { ArrowRight, Check, Package, PartyPopper, Users } from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Package, PartyPopper, Users } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { groupCreationSchema } from "../../../../shared/schemas";
 import Button, { buttonClass } from "@/components/Button";
 import Card from "@/components/Card";
-import Input from "@/components/Input";
+import Input, { Select } from "@/components/Input";
 import InviteCard from "@/components/InviteCard";
 import Screen, { PageTitle } from "@/components/Screen";
 import { InlineError } from "@/components/States";
 import { SnowyScene } from "@/components/art";
 import { api } from "@/lib/api";
-import { formatDate, toLocalInput } from "@/lib/format";
+import { HALF_HOURS, formatClock, formatDuration, formatIstLong, fromIst, istParts } from "@/lib/format";
 import type { ExchangeMode, Group } from "@/lib/types";
 
-type Fields = { name: string; min: string; max: string; lockAt: string; revealDate: string; exchangeMode: ExchangeMode };
+type Fields = {
+  name: string;
+  min: string;
+  max: string;
+  lockDate: string;
+  lockTime: string;
+  revealDate: string;
+  exchangeMode: ExchangeMode;
+};
 type FieldErrors = Partial<Record<keyof Fields, string>>;
 
-function defaults(): Fields {
-  const lock = new Date(Date.now() + 48 * 3_600_000);
-  lock.setMinutes(0, 0, 0);
-  const xmas = new Date(lock.getFullYear(), 11, 25);
-  const reveal = xmas.getTime() > lock.getTime() + 86_400_000 ? xmas : new Date(lock.getTime() + 3 * 86_400_000);
-  return { name: "", min: "300", max: "1000", lockAt: toLocalInput(lock), revealDate: toLocalInput(reveal).slice(0, 10), exchangeMode: "SHIP" };
-}
+const DAY = 86_400_000;
+/** Reveal happens at 6 pm IST on the chosen day. */
+const REVEAL_TIME = "18:00";
 
-/** Reveal happens at 6pm local time on the chosen day. */
-function revealIso(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(y, (m ?? 1) - 1, d ?? 1, 18, 0, 0).toISOString();
+/** Lock in two days at 9 pm IST; reveal on Christmas if that is at least a day later, else three days after the lock. */
+function defaults(): Fields {
+  const lockDate = istParts(new Date(Date.now() + 2 * DAY)).date;
+  const lock = fromIst(lockDate, "21:00");
+  const xmas = `${lockDate.slice(0, 4)}-12-25`;
+  const revealDate = fromIst(xmas, REVEAL_TIME).getTime() > lock.getTime() + DAY ? xmas : istParts(new Date(lock.getTime() + 3 * DAY)).date;
+  return { name: "", min: "300", max: "1000", lockDate, lockTime: "21:00", revealDate, exchangeMode: "SHIP" };
 }
 
 const modes: { value: ExchangeMode; title: string; body: string; Icon: typeof Package }[] = [
@@ -46,11 +53,12 @@ function validate(f: Fields): { errors: FieldErrors; form?: Parameters<typeof ap
   if (!Number.isInteger(min) || min <= 0) errors.min = "Enter a whole amount in rupees.";
   if (!Number.isInteger(max) || max <= 0) errors.max = "Enter a whole amount in rupees.";
   else if (!errors.min && max <= min) errors.max = "The maximum must be more than the minimum.";
-  const lock = new Date(f.lockAt);
-  if (!f.lockAt || Number.isNaN(lock.getTime())) errors.lockAt = "Pick a lock time.";
-  else if (lock.getTime() <= Date.now() + 60_000) errors.lockAt = "Pick a time in the future.";
-  if (!f.revealDate) errors.revealDate = "Pick a reveal date.";
-  else if (!errors.lockAt && Date.parse(revealIso(f.revealDate)) <= lock.getTime()) errors.revealDate = "Reveal day must come after the lock time.";
+  const lock = fromIst(f.lockDate, f.lockTime);
+  const reveal = fromIst(f.revealDate, REVEAL_TIME);
+  if (Number.isNaN(lock.getTime())) errors.lockDate = "Pick the day joining closes.";
+  else if (lock.getTime() <= Date.now() + 60_000) errors.lockDate = "Pick a day and time in the future.";
+  if (Number.isNaN(reveal.getTime())) errors.revealDate = "Pick a reveal date.";
+  else if (!errors.lockDate && reveal.getTime() <= lock.getTime()) errors.revealDate = "Reveal day must come after the lock time.";
   if (Object.keys(errors).length) return { errors };
 
   const form = {
@@ -58,14 +66,14 @@ function validate(f: Fields): { errors: FieldErrors; form?: Parameters<typeof ap
     budgetMinInr: min,
     budgetMaxInr: max,
     lockAt: lock.toISOString(),
-    revealAt: revealIso(f.revealDate),
+    revealAt: reveal.toISOString(),
     exchangeMode: f.exchangeMode,
   };
   // Same schema the backend re-checks.
   const parsed = groupCreationSchema.safeParse(form);
   if (!parsed.success) {
     for (const issue of parsed.error.issues) {
-      const key = ({ name: "name", budgetMinInr: "min", budgetMaxInr: "max", lockAt: "lockAt", revealAt: "revealDate" } as const)[String(issue.path[0]) as "name"];
+      const key = ({ name: "name", budgetMinInr: "min", budgetMaxInr: "max", lockAt: "lockDate", revealAt: "revealDate" } as const)[String(issue.path[0]) as "name"];
       if (key && !errors[key]) errors[key] = issue.message;
     }
     return { errors };
@@ -79,7 +87,10 @@ export default function CreateGroup() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [created, setCreated] = useState<Group | null>(null);
-  const minLock = useMemo(() => toLocalInput(new Date(Date.now() + 5 * 60_000)), []);
+  const today = useMemo(() => istParts(new Date()).date, []);
+  const lock = fromIst(f.lockDate, f.lockTime);
+  const reveal = fromIst(f.revealDate, REVEAL_TIME);
+  const lockValid = !Number.isNaN(lock.getTime()) && lock.getTime() > Date.now();
 
   const set = <K extends keyof Fields>(k: K, v: Fields[K]) => {
     setF(prev => ({ ...prev, [k]: v }));
@@ -119,7 +130,7 @@ export default function CreateGroup() {
           <div className="grid gap-5 p-5 sm:p-6">
             <p className="text-slate">
               Share the link with everyone in <strong className="text-midnight">{created.name}</strong>. They can join until{" "}
-              {formatDate(created.lockAt)}.
+              {formatIstLong(new Date(created.lockAt))}.
             </p>
             <InviteCard code={created.inviteCode} groupName={created.name} />
             <Link href={`/g/${encodeURIComponent(created.id)}`} className={buttonClass("secondary")}>
@@ -178,25 +189,46 @@ export default function CreateGroup() {
         </Card>
 
         <Card className="grid gap-5">
-          <Input
-            label="Lock time"
-            name="lockAt"
-            type="datetime-local"
-            min={minLock}
-            value={f.lockAt}
-            error={errors.lockAt}
-            hint="Joining and budget votes close then, and the draw runs by itself."
-            onChange={e => set("lockAt", e.target.value)}
-          />
-          <Input
-            label="Reveal date"
-            name="revealDate"
-            type="date"
-            value={f.revealDate}
-            error={errors.revealDate}
-            hint="Everyone finds out who their Santa was at 6 pm that day."
-            onChange={e => set("revealDate", e.target.value)}
-          />
+          <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-[15px] font-bold">Lock time</legend>
+            <div className="grid grid-cols-[1.2fr_1fr] items-start gap-3">
+              <Input
+                label="Date"
+                name="lockDate"
+                type="date"
+                min={today}
+                value={f.lockDate}
+                error={errors.lockDate}
+                onChange={e => set("lockDate", e.target.value)}
+              />
+              <Select label="Time (IST)" name="lockTime" value={f.lockTime} onChange={e => set("lockTime", e.target.value)}>
+                {HALF_HOURS.map(t => (
+                  <option key={t} value={t}>
+                    {formatClock(t)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <p className="text-[13px] leading-[18px] text-slate">Joining and budget votes close then, and the draw runs by itself.</p>
+            {lockValid && (
+              <ReadBack>
+                Locks {formatIstLong(lock)}, in {formatDuration(lock.getTime() - Date.now())}
+              </ReadBack>
+            )}
+          </fieldset>
+          <div className="grid gap-2">
+            <Input
+              label="Reveal date"
+              name="revealDate"
+              type="date"
+              min={f.lockDate || today}
+              value={f.revealDate}
+              error={errors.revealDate}
+              hint="Everyone finds out who their Santa was at 6:00 pm IST that day."
+              onChange={e => set("revealDate", e.target.value)}
+            />
+            {!Number.isNaN(reveal.getTime()) && <ReadBack>Reveal on {formatIstLong(reveal)}</ReadBack>}
+          </div>
         </Card>
 
         <fieldset className="grid gap-3">
@@ -244,5 +276,15 @@ export default function CreateGroup() {
         </Button>
       </form>
     </Screen>
+  );
+}
+
+/** Plain-words echo of a picked date, so nobody has to decode the native picker's format. */
+function ReadBack({ children }: { children: ReactNode }) {
+  return (
+    <p className="flex items-start gap-2 rounded-xl bg-ice-100/70 px-3 py-2 text-[15px] leading-[22px] font-bold text-midnight">
+      <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-glacier" />
+      <span>{children}</span>
+    </p>
   );
 }
