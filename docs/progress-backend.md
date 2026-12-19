@@ -1,5 +1,36 @@
 # Backend progress
 
+## Backend
+
+### Architecture
+
+1. Cognito verifies email at sign-up and authenticates returning players with a password.
+2. AppSync sends 29 authenticated operations to six Lambda routers. Each takes the caller ID from Cognito and checks access for the requested action.
+3. Eight DynamoDB tables hold the exchange data. Conditional transactions use a group version to prevent concurrent changes from overwriting one another.
+4. Organisers can draw manually. EventBridge Scheduler also targets the same draw logic at lock time. Repeated draws return the stored draw ID.
+5. The draw checks every assignment against exclusions. After a departure, the backend repairs the affected matches and tells players whose giftee changed.
+
+### Live results
+
+Five confirmed accounts used the Mumbai backend sandbox on 20 December 2026. Times below are client measurements for whole batches, excluding sign-in. The draw and departure timings come from one complete passing run.
+
+| Test | Observed result | Elapsed |
+| --- | --- | ---: |
+| 50 simultaneous draw requests from one organiser | 50 successes, one distinct draw ID, one valid five-person cycle | 1,280 ms |
+| Two simultaneous departures | Both succeeded, one valid three-person cycle remained | 510 ms |
+| Edit versus purchase | The edit won. The stale purchase failed, then succeeded after a refresh. Both subsequent edit and delete attempts were blocked. | Untimed |
+| Privacy across 29 operations | 35 counted calls. All 31 rejections returned no operation data. Four allowed calls passed their checks. | 7,759 ms including setup |
+
+### What the live test caught
+
+Our local tests put the operation name in `info.fieldName`. The deployed AppSync mapping sent `fieldName` at the top level. Even a valid group creation request failed with `VALIDATION` before the router could select a handler. We fixed the shared router and replay a sanitised `getGroup` event captured in the sandbox. The regression test verifies that the request reaches the membership check with the caller and group from the event.
+
+### Known limitations
+
+- An operator with DynamoDB read access can see assignments and stored addresses. The app restricts what players see, but the data is readable by privileged operators.
+- The first 50-request burst stopped on `Lambda:IllegalArgument`. Cause **not determined**. Two later batches returned 50 successes each without a draw-code change. This is too little evidence to claim a sustained success rate.
+- We tested the scheduled draw path locally. We have yet to observe a live timer firing at lock time.
+
 ## Live backend sandbox tests, 20 December 2026 (IST)
 
 Ran against the backend sandbox in Mumbai (ap-south-1) with five confirmed Cognito identities and synthetic group data. Each suite signed in fresh. These are client wall times rounded to milliseconds. They exclude sign-in. No production accounts or production API calls were used.
@@ -16,6 +47,12 @@ The complete passing run of `test/concurrency.ts` started at 01:25:24 IST. This 
 | Purchase versus edit | `updateWish` won. The stale `BOUGHT` request returned `WISH_LOCKED`. A retry after reading the revised wish succeeded. Both subsequent attempts to edit or delete the purchased wish returned `WISH_LOCKED` (2/2). |
 
 The first full attempt at 01:24:16 stopped at `runDraw` with GraphQL error `Lambda:IllegalArgument`. The batch used `Promise.all`, so its success count and number of draw IDs are unknown. The cause remains unconfirmed. A separate diagnostic burst in a fresh group captured all 50 responses (50 successes, one distinct draw ID, 1,335 ms including response inspection). It did not test departures or wish locking. No draw code changed between attempts. The passing run does not establish a sustained success rate.
+
+### First-burst investigation
+
+CloudWatch Logs for the sandbox exchange function, 01:24:15–01:24:32 IST on 20 December (19:54:15–19:54:32 UTC on 19 December), contained 43 distinct START records. Every request ID had an END and REPORT. Ten reports included initialisation. The peak overlap of START and END records was 10. Reported function durations ranged from 8.63 to 442.76 ms.
+
+No invocation in that log set showed a timeout, runtime error, access denial, or `IllegalArgument` entry. This rules out a logged crash or timeout among the 43 observed executions. The logs contain no operation or client request IDs to correlate the 50 submissions with individual Lambda executions. The difference of seven cannot be counted as confirmed throttles or failures. AppSync field logging was absent from the synthesised configuration and IAM denied `cloudwatch:GetMetricStatistics`. Throttling and failures before invocation remain possible. No permissions, capacity settings or retry logic were changed.
 
 ### Privacy
 
