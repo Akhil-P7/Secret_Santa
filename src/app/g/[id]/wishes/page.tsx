@@ -1,5 +1,9 @@
-import Screen from "@/components/Screen";
+import Screen, { PageTitle } from "@/components/Screen";
 
 export default function Page() {
-  return <Screen title="My wishes"><p className="text-slate">Your three wish slots, private budget vote and shipping details will appear here.</p></Screen>;
+  return (
+    <Screen>
+      <PageTitle title="My wishes" subtitle="Coming in the next update." />
+    </Screen>
+  );
 }

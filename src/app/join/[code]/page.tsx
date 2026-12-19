@@ -1,5 +1,94 @@
-import Screen from "@/components/Screen";
+"use client";
 
-export default function Page() {
-  return <Screen title="Join a group"><p className="text-slate">Your invitation will show the group name and budget here before you join.</p></Screen>;
+import { PartyPopper } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import Button, { buttonClass } from "@/components/Button";
+import Screen from "@/components/Screen";
+import { ErrorState, InlineError, Skeleton } from "@/components/States";
+import { SnowyScene } from "@/components/art";
+import { api } from "@/lib/api";
+import { isApiError } from "@/lib/errors";
+import { useApi } from "@/lib/hooks";
+
+export default function JoinPage() {
+  const params = useParams<{ code: string }>();
+  const code = decodeURIComponent(params.code ?? "");
+  const router = useRouter();
+  const invite = useApi(`invite:${code}`, () => api.getGroupByInvite({ code }));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function join() {
+    setBusy(true);
+    setError(null);
+    try {
+      const group = await api.joinGroup({ inviteCode: code });
+      router.push(`/g/${encodeURIComponent(group.id)}`);
+    } catch (e) {
+      setError(e);
+      setBusy(false);
+    }
+  }
+
+  if (invite.error) {
+    const notFound = isApiError(invite.error) && invite.error.code === "GROUP_NOT_FOUND";
+    return (
+      <Screen className="pb-16">
+        <ErrorState
+          error={invite.error}
+          title={notFound ? "That invite didn't work" : "We couldn't open the invite"}
+          onRetry={notFound ? undefined : invite.reload}
+        />
+        <div className="mt-4 text-center">
+          <Link href="/groups" className={buttonClass("ghost")}>
+            Go to my groups
+          </Link>
+        </div>
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen className="pb-16">
+      <section aria-labelledby="join-title" className="frosted overflow-hidden !p-0">
+        <SnowyScene height={170} snowman />
+        <div className="grid gap-4 px-6 pb-8 text-center">
+          <p className="text-[15px] font-bold text-glacier-deep">You&apos;re invited to</p>
+          {invite.data ? (
+            <>
+              <h1 id="join-title" className="font-display text-[30px] leading-9 font-semibold">
+                {invite.data.name}
+              </h1>
+              <p className="text-slate">
+                Organised by <strong className="text-midnight">{invite.data.organiserDisplayName}</strong>
+              </p>
+            </>
+          ) : (
+            <div role="status" className="grid justify-items-center gap-3">
+              <span id="join-title" className="sr-only">
+                Loading the invite…
+              </span>
+              <Skeleton className="h-9 w-3/4" />
+              <Skeleton className="h-5 w-1/2" />
+            </div>
+          )}
+          <p className="mx-auto max-w-[36ch] text-slate">
+            Add up to 3 wishes, vote on the budget in private, and get a secret giftee when names are drawn.
+          </p>
+          <InlineError error={error} />
+          <Button
+            onClick={join}
+            loading={busy}
+            disabled={!invite.data}
+            className="mx-auto w-full max-w-[280px]"
+            icon={<PartyPopper aria-hidden="true" className="size-4" />}
+          >
+            Join the fun
+          </Button>
+        </div>
+      </section>
+    </Screen>
+  );
 }

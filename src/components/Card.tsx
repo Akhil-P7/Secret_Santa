@@ -1,6 +1,22 @@
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 
-export default function Card({ children, selected = false }: { children: ReactNode; selected?: boolean }) {
-  const border = selected ? "border-2 border-glacier" : "border border-ice-200";
-  return <div className={`rounded-soft bg-snow p-6 shadow-frost ${border}`}>{children}</div>;
+/** Frosted card: translucent white, blur, Ice border, soft blue shadow, 22px corners. */
+export default function Card({
+  children,
+  selected = false,
+  className = "",
+  as: Tag = "div",
+  ...rest
+}: {
+  children: ReactNode;
+  selected?: boolean;
+  className?: string;
+  as?: ElementType;
+} & Record<string, unknown>) {
+  const ring = selected ? "outline outline-2 -outline-offset-1 outline-glacier" : "";
+  return (
+    <Tag className={`frosted p-5 sm:p-6 ${ring} ${className}`} {...rest}>
+      {children}
+    </Tag>
+  );
 }

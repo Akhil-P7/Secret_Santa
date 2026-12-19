@@ -50,18 +50,20 @@ Rules: sentence case everywhere (“Add a wish”, not “Add A Wish”); never 
 
 ## Components
 
-Every component uses the same three ideas: white or frost surfaces, 16 px “snow-soft” corners, and a soft blue shadow instead of grey, so the whole app feels cold-bright rather than flat.
+Every component uses the same three ideas: frosted white surfaces, soft rounded corners (16 px for inputs, 22 px for cards, fully round for buttons and chips), and a soft blue shadow instead of grey, so the whole app feels cold-bright rather than flat. (Updated Dec 19 to match the UI references: pill buttons and frosted cards.)
 
 | Component | Look | States |
 | --- | --- | --- |
-| Primary button | Glacier Blue `#1D6FB8` fill, white text, 12 px corners, 44 px tall | Hover: Deep Glacier `#155A96`; focus: 3 px Sky ring; disabled: Ice 200 fill, Slate text |
-| Secondary button | White fill, Glacier Blue text, 1.5 px Ice 200 border | Hover: Frost fill |
-| Card | White, 16 px corners, 1 px Ice 200 border, shadow `0 8px 24px rgba(29,111,184,0.08)` | Selected: 2 px Glacier Blue border |
-| Input | White, 1.5 px Ice 200 border, 12 px corners, 44 px tall, label above (never placeholder-only) | Focus: Glacier Blue border + Sky ring; error: Berry border + message below |
+| Primary button | Glacier Blue `#1D6FB8` pill (fully rounded), white text, 48 px tall, a faint white top highlight that fades out by mid-height (label stays above 4.5 : 1) | Hover: Deep Glacier `#155A96`; focus: focus ring (below); disabled: Ice 200 fill, Slate text |
+| Secondary button | White pill, Glacier Blue text, 1 px Ice 200 border, 48 px tall (44 px for small) | Hover: Frost fill |
+| Card (frosted) | White at 86 % opacity with a 14 px backdrop blur, 22 px corners, 1 px Ice 200 border, shadow `0 8px 24px rgba(29,111,184,0.08)`, 20–24 px padding (`frosted` utility) | Selected: 2 px Glacier Blue outline |
+| Input | White, 1.5 px Ice 200 border, 16 px corners, 48 px tall, label above (never placeholder-only), optional 0/100 counter | Focus: Glacier Blue border + focus ring; error: Berry border + “⚠” message below |
 | Chip / badge | Ice 100 fill, Deep Glacier text, fully rounded | Status chips: Open (Ice), Drawn (Glacier Blue, white text), Revealed (Star Gold, Midnight text) |
 | Price tag | Midnight text, tabular numbers, ₹ symbol | Over budget: Berry text + “Over budget” label (never colour alone) |
 | Gift box (reveal) | White box, Ice 200 lines, Berry ribbon, Star Gold tag | Closed → shaking → lid lifting → card revealed |
-| Page header | Frost-to-white gradient band with the snow visible over it; logo with gold star | — |
+| Page header | Logo (Glacier gift with gold star), “Let it snow” pill switch, settings menu (name in this group, snow switch, sign out) | — |
+| Scene band | Inline SVG art from `src/components/art/`: snowy pines (sky, glacier, deep), soft drifts, optional snowman with Berry scarf holding a gift, optional cabin with Star Gold windows | Headings sit above the band, never on it, so art can't collide with text on 360 px phones |
+| Bottom nav (inside a group, phones) | Frosted pill bar: Home, My wishes, My giftee, Members; icon + label | Active: Glacier Blue icon and label on an Ice 100 pill; on desktop it becomes a top tab bar |
 
 Icons: one outline icon set (for example Lucide), 1.75 px stroke, Glacier Blue or Slate. Snowflake icon used sparingly as a section divider.
 
@@ -79,13 +81,13 @@ Two pieces of motion carry the Christmas feeling: a light snowfall on every page
 
 **Gift-unwrap reveal (giftee screen, once per group)**
 
-1. A closed white gift box with a Berry ribbon sits in the centre: “Tap to unwrap”.
+1. A closed white gift box with a Berry ribbon sits in the centre on soft light rays (a slowly rotating conic gradient of white and Ice 100, one turn every 28 s): “Tap to unwrap”.
 2. On tap: the box wiggles (300 ms), the ribbon slides off (250 ms), the lid lifts and fades (400 ms).
 3. A card rises out of the box with a spring and shows “You’re Secret Santa for…” and then the giftee’s name (600 ms).
-4. A short burst of extra snow from the box (1 s), then the wishes and address fade in below.
+4. A short burst from the box (1 s): confetti in Berry, Star Gold and Sky plus a few extra snowflakes; then the wishes and address fade in below.
 5. Later visits skip straight to the open card, with a “Replay” link.
 
-With reduced motion turned on, the reveal becomes a single 200 ms fade to the open card. Build it with Motion (`motion/react`): `AnimatePresence` for the lid and card, spring transitions for the rise.
+With reduced motion turned on, the reveal becomes a single 200 ms fade to the open card: no wiggle, no rays rotation, no confetti. Build it with Motion (`motion/react`): `AnimatePresence` for the lid and card, spring transitions for the rise.
 
 ## Accessibility rules
 
@@ -94,7 +96,7 @@ The theme is pale, so contrast is the main risk: light blue and gold are for sur
 - Text uses Midnight or Slate on white, Frost or Ice 100; links and buttons use Glacier Blue. All of these pass WCAG AA (4.5 : 1 or more; see the palette table).
 - Sky, Ice 200 and Star Gold fail as text colours on white (1.3–2 : 1). Use them only for fills, borders, the snow and the star.
 - Never show meaning by colour alone: “Over budget”, “Drawn”, errors always have a word or icon too.
-- Every interactive element is at least 44 × 44 px and shows a visible focus ring (3 px Sky outline with a 2 px white gap).
+- Every interactive element is at least 44 × 44 px and shows a visible focus ring: a 3 px Glacier Blue outline with a 2 px gap. (Changed from Sky: Sky on white is 1.92 : 1, below the 3 : 1 that WCAG 1.4.11 asks of focus indicators; Glacier is 5.23 : 1.)
 - Snowfall and the reveal respect the system “reduce motion” setting, and snow has an off switch.
 - The snow canvas is hidden from screen readers (`aria-hidden`); the reveal announces the giftee’s name in plain text once it appears.
 

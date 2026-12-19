@@ -21,16 +21,63 @@
   --font-sans: var(--font-nunito), system-ui, sans-serif;
 
   --radius-soft: 16px;
+  --radius-card: 22px;
   --shadow-frost: 0 8px 24px rgba(29, 111, 184, 0.08);
+  --shadow-frost-lg: 0 18px 44px rgba(29, 111, 184, 0.14);
+
+  --animate-sheen: sheen 1.6s ease-in-out infinite;
+  --animate-rays: rays 28s linear infinite;
+}
+
+@keyframes sheen {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@keyframes rays {
+  to { transform: rotate(360deg); }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--color-snow);
+  min-height: 100dvh;
+  background: linear-gradient(180deg, var(--color-frost) 0%, #fff 60%) fixed;
   color: var(--color-midnight);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
 }
 
+/* Glacier ring: 5.23:1 on white. Sky alone (1.92:1) misses the 3:1 non-text minimum. */
 :focus-visible {
-  outline: 3px solid var(--color-sky);
+  outline: 3px solid var(--color-glacier);
   outline-offset: 2px;
+}
+
+/* Frosted card: white at ~86%, blur, 1px Ice 200 border, frost shadow, 22px corners. */
+@utility frosted {
+  background-color: rgb(255 255 255 / 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--color-ice-200);
+  box-shadow: var(--shadow-frost);
+  border-radius: var(--radius-card);
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
