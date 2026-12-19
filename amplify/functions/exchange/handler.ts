@@ -1,7 +1,7 @@
 import { router } from "../_lib/router.ts";
 import { scheduledDraw } from "../_lib/schedule.ts";
 
-const appSync = router(["runDraw","leaveGroup","removeMember"]);
+const appSync = router(["getGroup","runDraw","leaveGroup","removeMember"]);
 type Event = Parameters<typeof appSync>[0] | {scheduledDraw:string};
 
 export async function handler(event:Event) {

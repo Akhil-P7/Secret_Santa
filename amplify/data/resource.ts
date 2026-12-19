@@ -39,7 +39,7 @@ export const schema = a.schema({
     .arguments({ groupId: id() })
     .returns(a.ref("OperationResult"))
     .authorization(allow => [allow.authenticated()])
-    .handler(a.handler.function(groups)),
+    .handler(a.handler.function(exchange)),
   getGroupByInvite: a.query()
     .arguments({ code: text() })
     .returns(a.ref("OperationResult"))

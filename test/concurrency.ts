@@ -6,7 +6,9 @@ import {sandbox,setup,wish,type Account} from "./sandbox.ts";
 export async function concurrency(users:Account[]) {
   const group=await setup(users);
   for(const u of users) await u.call("createWish",{...group,wish});
+  const drawStart = performance.now();
   const draws=await Promise.all(Array.from({length:50},()=>users[0].call("runDraw",{...group,requestId:randomUUID()}))) as {drawId:string}[];
+  const drawMs = Math.round(performance.now() - drawStart);
   assert.ok(draws[0].drawId);
   assert.equal(new Set(draws.map(d=>d.drawId)).size,1);
   async function validate(active:Account[]) {
@@ -22,8 +24,10 @@ export async function concurrency(users:Account[]) {
     assert.equal(seen.size,active.length);
     return pairs;
   }
-  await validate(users);
-  await Promise.all(users.slice(-2).map(u=>u.call("leaveGroup",group)));
+  const original = await validate(users);
+  const leaveStart = performance.now();
+  const exits = await Promise.all(users.slice(-2).map(u=>u.call("leaveGroup",group)));
+  const leaveMs = Math.round(performance.now() - leaveStart);
   const active=users.slice(0,-2);
   const pairs=await validate(active);
   const santa=active[0], giftee=active.find(u=>u.name===pairs.get(santa.name))!;
@@ -39,10 +43,17 @@ export async function concurrency(users:Account[]) {
   const lost=results.find(r=>r.status==="rejected")!;
   assert.match(String(lost.reason),/WISH_LOCKED/);
   if(results[0].status==="rejected") await buy();
-  await giftee.call("updateWish",edit,"WISH_LOCKED");
-  await giftee.call("deleteWish",{...group,rank:1},"WISH_LOCKED");
+  const lockedChecks=await Promise.all([
+    giftee.call("updateWish",edit,"WISH_LOCKED"),
+    giftee.call("deleteWish",{...group,rank:1},"WISH_LOCKED"),
+  ]);
+  return {
+    successfulDrawCalls: draws.length, distinctDrawIds: new Set(draws.map(d=>d.drawId)).size, drawMs,
+    completedDepartures: exits.length, leaveMs, verifiedLoopSizes: [original.size,pairs.size],
+    raceWinner: results[0].status==="fulfilled"?"BOUGHT":"updateWish",
+    postLockChecksPassed: lockedChecks.length,
+  };
 }
 if(process.argv[1]?.replaceAll("\\","/").endsWith("/concurrency.ts")) {
-  await concurrency(await sandbox());
-  console.log("PASS: 50 calls, one draw, two departures, valid loop, purchase lock");
+  console.log(JSON.stringify(await concurrency(await sandbox())));
 }

@@ -52,7 +52,7 @@ export async function entry(input: Extract<Input,{op:"createGroup"|"listMyGroups
   if (op === "getGroupByInvite") {
     const m = await get("Membership",id,g.organiserId);
     check(m?.status === "ACTIVE","GROUP_NOT_FOUND");
-    return { name:g.name, organiserDisplayName:m.displayName };
+    return { name:g.name, organiserDisplayName:m.displayName, status:g.status, lockAt:g.lockAt };
   }
   open(g);
   const members = await rows("Membership",id);

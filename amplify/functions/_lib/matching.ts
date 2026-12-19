@@ -20,6 +20,9 @@ export function constraints(rules: Exclusion[]) {
 export function plan(g: Group, members: Membership[], votes: BudgetVote[], rules: Exclusion[]) {
   const names=new Map(members.filter(m=>m.status==="ACTIVE").map(m=>[m.userId,m.displayName]));
   const ids=[...names.keys()];
+  if (ids.length < 3) {
+    throw new Failure("VALIDATION", {code:"NOT_ENOUGH_MEMBERS", minimum:3, activeCount:ids.length});
+  }
   check(ids.length<=50,"GROUP_FULL");
   const c=constraints(rules);
   const result=draw(ids,c);

@@ -65,7 +65,7 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   });
   const routes:Record<string,typeof groups>={
     createGroup:groups,
-    getGroup:groups,
+    getGroup:exchange as typeof groups,
     getGroupByInvite:groups,
     listMyGroups:groups,
     listGroupMembers:groups,
@@ -106,12 +106,22 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   const {id,inviteCode}=await organiser.call("createGroup",form()) as {id:string,inviteCode:string};
   const group={groupId:id};
   await second.call("joinGroup",{inviteCode});
+  const tooSmall=await organiser.call("runDraw",{...group,requestId:"two"},"VALIDATION");
+  assert.deepEqual(tooSmall,{code:"NOT_ENOUGH_MEMBERS",minimum:3,activeCount:2});
+  const before=await organiser.call("getGroup",group) as {sentCount:number,memberCount:number};
+  assert.deepEqual([before.memberCount,before.sentCount],[2,0]);
+  const preview=await third.call("getGroupByInvite",{inviteCode,code:inviteCode},"VALIDATION");
+  assert.equal(preview,null);
   await second.call("castBudgetVote",{...group,amount:41});
   await second.call("saveAddress",{...group,address});
   await second.call("createWish",{...group,wish});
   await organiser.call("leaveGroup",group,"ORGANISER_CANNOT_LEAVE");
   await second.call("leaveGroup",group);
   await second.call("getGroup",group,"NOT_MEMBER");
+  const remaining=await organiser.call("getGroup",group) as {memberCount:number};
+  assert.equal(remaining.memberCount,1);
+  assert.deepEqual(await organiser.call("runDraw",{...group,requestId:"left"},"VALIDATION"),
+    {code:"NOT_ENOUGH_MEMBERS",minimum:3,activeCount:1});
   await second.call("joinGroup",{inviteCode});
   assert.equal(await second.call("getMyAddress",group),null);
   assert.deepEqual(await second.call("listMyWishes",group),[]);
@@ -138,6 +148,10 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   await organiser.call("updateGiftStatus",{...group,status:"BOUGHT"});
   await organiser.call("updateGiftStatus",{...group,status:"SENT"});
   await recipient.call("saveAddress",{...group,address},"ADDRESS_LOCKED");
+  const sent=await organiser.call("getGroup",group) as {sentCount:number,memberCount:number};
+  assert.deepEqual([sent.memberCount,sent.sentCount],[3,1]);
+  const hidden=await second.call("getGroup",group) as object;
+  assert.ok(!("sentCount" in hidden) && !("memberCount" in hidden));
   await recipient.call("markGiftReceived",group);
   assert.equal((await recipient.call("getGroup",group) as {giftReceived:boolean}).giftReceived,true);
   assert.equal(timers[0].input.ActionAfterCompletion,"DELETE");
@@ -162,9 +176,13 @@ test("exercise all six routers with conditional in-memory writes",async t=>{
   const other=await users[0].call("createGroup",form()) as {id:string,inviteCode:string};
   const scope={groupId:other.id};
   for (const user of users.slice(1)) await user.call("joinGroup",{inviteCode:other.inviteCode});
-  const roster=await organiser.call("listGroupMembers",scope) as {userId:string}[];
+  await organiser.call("updateDisplayName",{...scope,displayName:"Same"});
+  await second.call("updateDisplayName",{...scope,displayName:"Same"});
+  const roster=await organiser.call("listGroupMembers",scope) as {userId:string,isMe:boolean}[];
+  assert.deepEqual(roster.filter(m=>m.isMe).map(m=>m.userId),[organiser.sub]);
   assert.equal(roster.length,5);
-  const friendRoster=await second.call("listGroupMembers",scope) as object[];
+  const friendRoster=await second.call("listGroupMembers",scope) as {isMe:boolean}[];
+  assert.deepEqual(friendRoster.map(m=>m.isMe),roster.map(m=>m.userId===second.sub));
   assert.ok(friendRoster.every(m=>!("userId" in m)));
   assert.deepEqual(await organiser.call("listExclusions",scope),[]);
   await second.call("createWish",{...scope,wish});
