@@ -1,4 +1,5 @@
 // In-browser mock of every operation in docs/api.md. Stateful (localStorage), so flows work end to end.
+// Invite codes: dIwAli2024, WingB-2026, ChaiBreak5, GangOf2019 (member), PuneFlat26 (joinable), Badminton1 (locked).
 // Dev helpers in the page URL: ?mockError=CODE (optionally &mockOp=operationName), ?mockDelay=ms, ?mockReset=1.
 
 import { ApiError } from "./errors";
@@ -101,7 +102,7 @@ function seed(): Store {
         id: "g-diwali",
         name: "Diwali Batch '24 Santa",
         organiserId: ME,
-        inviteCode: "SNOW4821",
+        inviteCode: "dIwAli2024",
         status: "OPEN",
         budgetMinInr: 300,
         budgetMaxInr: 1000,
@@ -122,7 +123,7 @@ function seed(): Store {
         id: "g-hostel",
         name: "Hostel Wing B Santa",
         organiserId: "u-kabir",
-        inviteCode: "WINGB2026",
+        inviteCode: "WingB-2026",
         status: "OPEN",
         budgetMinInr: 200,
         budgetMaxInr: 500,
@@ -141,7 +142,7 @@ function seed(): Store {
         id: "g-office",
         name: "Team Chai Break",
         organiserId: "u-esha",
-        inviteCode: "CHAI5050",
+        inviteCode: "ChaiBreak5",
         status: "DRAWN",
         budgetMinInr: 400,
         budgetMaxInr: 800,
@@ -175,7 +176,7 @@ function seed(): Store {
         id: "g-college",
         name: "College Gang Reunion",
         organiserId: "u-dev",
-        inviteCode: "GANG2019",
+        inviteCode: "GangOf2019",
         status: "REVEALED",
         budgetMinInr: 500,
         budgetMaxInr: 1000,
@@ -198,7 +199,7 @@ function seed(): Store {
         id: "g-pune",
         name: "Pune Flatmates Santa",
         organiserId: "u-rohan",
-        inviteCode: "PUNE2026",
+        inviteCode: "PuneFlat26",
         status: "OPEN",
         budgetMinInr: 250,
         budgetMaxInr: 750,
@@ -217,7 +218,7 @@ function seed(): Store {
         id: "g-late",
         name: "Badminton Club Santa",
         organiserId: "u-gauri",
-        inviteCode: "LATE2026",
+        inviteCode: "Badminton1",
         status: "DRAWN",
         budgetMinInr: 300,
         budgetMaxInr: 600,
@@ -339,9 +340,10 @@ function randomId(prefix: string) {
   return `${prefix}${rand}`;
 }
 
+/** Same shape as the backend's codes: 10 case-sensitive characters from [A-Za-z0-9_-]. */
 function inviteCode() {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  return Array.from({ length: 8 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+  return Array.from({ length: 10 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
 }
 
 function placeholderWishes(owner: string, g: MockGroup): Wish[] {
@@ -384,7 +386,7 @@ export const mock: Operations = {
 
   async getGroupByInvite({ code }) {
     await gate("getGroupByInvite");
-    const g = load().groups.find(x => x.inviteCode === code.trim().toUpperCase());
+    const g = load().groups.find(x => x.inviteCode === code.trim());
     if (!g) fail("GROUP_NOT_FOUND");
     return { name: g.name, organiserDisplayName: PEOPLE[g.organiserId] ?? "Your organiser" };
   },
@@ -421,7 +423,7 @@ export const mock: Operations = {
 
   async joinGroup({ inviteCode: code }) {
     await gate("joinGroup");
-    const g = load().groups.find(x => x.inviteCode === code.trim().toUpperCase());
+    const g = load().groups.find(x => x.inviteCode === code.trim());
     if (!g) fail("GROUP_NOT_FOUND");
     const existing = g.members.find(m => m.userId === ME);
     if (existing?.status === "ACTIVE") return publicGroup(g);
