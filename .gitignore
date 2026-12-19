@@ -6,3 +6,5 @@ amplifyconfiguration*
 .env*
 .aws/
 *.tsbuildinfo
+
+.env.test.local
