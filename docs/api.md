@@ -33,9 +33,9 @@ Every row includes NOT_SIGNED_IN and VALIDATION. AppSync may reject unauthentica
 | A/C | M leaveGroup(groupId) | Ack | G W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | implemented |
 | B | M runDraw(groupId, requestId) | {drawId, budgetInr} | G O W DRAW_IMPOSSIBLE GROUP_LOCKED | implemented |
 | B | Q myGiftee(groupId) | Giftee | G W GROUP_LOCKED | implemented |
-| C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | stub |
-| C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | stub |
-| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | stub |
+| C | M removeMember(groupId, userId) | Ack | G O W ORGANISER_CANNOT_LEAVE GROUP_LOCKED DRAW_IMPOSSIBLE | implemented |
+| C | M updateGiftStatus(groupId, status, chosenWishId?) | {giftStatus} | G W GROUP_LOCKED WISH_LOCKED OVER_BUDGET | implemented |
+| C | M markGiftReceived(groupId) | Ack | G W GROUP_LOCKED | implemented |
 | D | Q revealSanta(groupId) | {displayName} | G GROUP_LOCKED | stub |
 | D | Q listQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |
 | D | Q listMyQuestions(groupId) | Question[] | G GROUP_LOCKED | stub |

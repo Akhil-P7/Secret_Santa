@@ -27,6 +27,7 @@ export type Rng = () => number; // returns [0, 1)
 
 export interface DrawOptions {
   rng?: Rng;
+  giftStatus?: ReadonlyMap<Id, "ASSIGNED" | "BOUGHT" | "SENT">;
   samplingTries?: number;
   backtrackStepBudget?: number;
 }
@@ -41,6 +42,8 @@ export interface RepairResult {
   /** Givers whose receiver changed. Notify ONLY these people. */
   changedGivers: Id[];
   reason?: string;
+  blockedGivers?: Id[];
+  reachableReceivers?: Id[];
 }
 
 const key = (g: Id, r: Id) => `${g}\u0000${r}`;
@@ -207,11 +210,15 @@ export function removeParticipant(
     return { ok: false, assignment: current, changedGivers: [], reason: `${dropout} is not in this draw.` };
   }
   a.delete(dropout);
+  // Preserve random order within each class while protecting purchases.
+  const partners = () => shuffle([...a.keys()].filter(x => x !== g), rng)
+    .sort((x,y) => Number(opts.giftStatus?.get(x) !== "ASSIGNED") -
+      Number(opts.giftStatus?.get(y) !== "ASSIGNED"));
 
   if (g === r) {
     // dropout and g had drawn each other: g needs someone new, and someone must give to g.
     // Splice g into another loop: H -> R_H becomes H -> g -> R_H.
-    for (const h of shuffle([...a.keys()].filter((x) => x !== g), rng)) {
+    for (const h of partners()) {
       const rh = a.get(h)!;
       if (c.allowed(h, g) && c.allowed(g, rh)) {
         a.set(h, g);
@@ -224,7 +231,7 @@ export function removeParticipant(
       a.set(g, r);
       return { ok: true, assignment: a, changedGivers: [g] };
     }
-    for (const h of shuffle([...a.keys()].filter((x) => x !== g), rng)) {
+    for (const h of partners()) {
       const rh = a.get(h)!;
       if (rh !== g && c.allowed(g, rh) && c.allowed(h, r)) {
         a.set(g, rh);
@@ -235,7 +242,7 @@ export function removeParticipant(
   }
 
   const redo = draw([...a.keys()], c, opts);
-  if (!redo.ok) return { ok: false, assignment: current, changedGivers: [], reason: redo.reason };
+  if (!redo.ok) return { ok: false, assignment: current, changedGivers: [], reason: redo.reason, blockedGivers: redo.blockedGivers, reachableReceivers: redo.reachableReceivers };
   const changed = [...redo.assignment.keys()].filter((x) => redo.assignment.get(x) !== current.get(x));
   return { ok: true, assignment: redo.assignment, changedGivers: changed };
 }

@@ -20,3 +20,26 @@ export async function myGiftee(g: Group, sub: string) {
     wishes:slots.flatMap(w=>w && w.priceInr<=g.budgetInr! ? [wishView(w)] : []),
     giftStatus:a.giftStatus,budgetInr:g.budgetInr,notice:a.notice ?? null};
 }
+
+export async function progress(g:Group, sub:string, status:"BOUGHT"|"SENT", chosenWishId?:string|null) {
+  check(g.status==="DRAWN","GROUP_LOCKED");
+  const a=await get("Assignment",g.id,sub);
+  check(a && !a.notice,"GROUP_LOCKED");
+  if (a.giftStatus===status) {
+    check(!chosenWishId || a.chosenWishId===chosenWishId);
+    return {giftStatus:status};
+  }
+  check(status==="BOUGHT" ? a.giftStatus==="ASSIGNED" : a.giftStatus==="BOUGHT");
+  const writes=[];
+  if (chosenWishId && status==="BOUGHT") {
+    const wishes=await Promise.all([1,2,3].map(rank=>get("Wish",g.id,a.receiverId+"#"+rank)));
+    const w=wishes.find(w=>w?.id===chosenWishId);
+    check(w && !w.lockedBySanta,"WISH_LOCKED");
+    check(w.priceInr<=g.budgetInr!,"OVER_BUDGET");
+    writes.push(put("Wish",{...w,lockedBySanta:true},"lockedBySanta = :free"));
+  }
+  if (status==="SENT") check(!chosenWishId || chosenWishId===a.chosenWishId);
+  writes.push(put("Assignment",{...a,giftStatus:status,chosenWishId:chosenWishId ?? a.chosenWishId}));
+  await commit(g,writes);
+  return {giftStatus:status};
+}

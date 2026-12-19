@@ -1,9 +1,10 @@
 import { operationInputs } from "../../../shared/schemas.ts";
 import { runDraw } from "./draw.ts";
-import { myGiftee } from "./delivery.ts";
+import { dropout } from "./dropout.ts";
+import { myGiftee, progress } from "./delivery.ts";
 import { actions } from "./actions.ts";
 import { entry } from "./groups.ts";
-import { get, conflict } from "./db.ts";
+import { get, conflict, commit, put } from "./db.ts";
 import { active, authorize, check, Failure, type Op } from "./policy.ts";
 
 type Event = { identity?: { sub?: string }; info?: { fieldName?: string }; arguments: unknown };
@@ -22,6 +23,14 @@ async function dispatch(input: Input, sub: string) {
   check(group.id === args.groupId, "GROUP_NOT_FOUND");
   if (input.op==="runDraw") return runDraw(group,input.args.requestId);
   if (op==="myGiftee") return myGiftee(group,sub);
+  if(input.op==="removeMember") return dropout(group,input.args.userId);
+  if(op==="leaveGroup" && group.status==="DRAWN") return dropout(group,sub);
+  if(input.op==="updateGiftStatus") return progress(group,sub,input.args.status,input.args.chosenWishId);
+  if(op==="markGiftReceived") {
+    check(group.status==="DRAWN","GROUP_LOCKED");
+    await commit(group,[put("Membership",{...member,giftReceived:true})]);
+    return {ok:true};
+  }
   return actions(input,group,member);
 }
 
