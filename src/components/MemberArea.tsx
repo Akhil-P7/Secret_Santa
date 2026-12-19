@@ -1,40 +1,53 @@
 "use client";
 
-import { Amplify } from "aws-amplify";
-import { Authenticator } from "@aws-amplify/ui-react";
+import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
 import "@aws-amplify/ui-react/styles.css";
-import "./auth.css";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import Button from "./Button";
-import Card from "./Card";
+import { configureAmplify } from "@/lib/amplify";
+import { PREVIEW } from "@/lib/auth";
+import "./auth.css";
+import { SnowyScene } from "./art";
 
-const auth = JSON.parse(process.env.NEXT_PUBLIC_COGNITO_CONFIG ?? "null");
-if (auth) Amplify.configure({ version: "1.3", auth });
+configureAmplify();
 
+const components = {
+  Header() {
+    return (
+      <div className="px-6 pt-6 text-center">
+        <h1 className="font-display text-[28px] leading-[34px] font-semibold">Welcome in from the cold</h1>
+        <p className="mt-1 text-slate">Sign in with your email, or create an account in a minute.</p>
+      </div>
+    );
+  },
+};
+
+/** Everything behind sign-in. In the dev preview (never in production) it shows the mock world directly. */
 export default function MemberArea({ children }: { children: ReactNode }) {
-  if (!auth) return (
-    <main className="mx-auto max-w-xl px-5 py-16">
-      <Card>
-        <h1 className="font-display text-3xl">Sign in</h1>
-        <p className="my-4 text-slate">Sign-in is unavailable until this app is connected to Cognito.</p>
-        <Link href="/" className="inline-flex min-h-11 items-center font-bold text-glacier">Back to home</Link>
-      </Card>
-    </main>
-  );
+  if (PREVIEW) return <>{children}</>;
   return (
-    <div className="member-area mx-auto max-w-4xl px-5 py-10">
-      <Authenticator loginMechanisms={["email"]} signUpAttributes={["email"]}>
-        {({ signOut }) => (
-          <>
-            <nav aria-label="Account" className="mb-8 flex items-center justify-between">
-              <Link href="/groups" className="inline-flex min-h-11 items-center font-bold text-glacier">My groups</Link>
-              <Button variant="secondary" onClick={signOut}>Sign out</Button>
-            </nav>
-            {children}
-          </>
-        )}
-      </Authenticator>
-    </div>
+    <Authenticator.Provider>
+      <Gate>{children}</Gate>
+    </Authenticator.Provider>
+  );
+}
+
+function Gate({ children }: { children: ReactNode }) {
+  const { authStatus } = useAuthenticator(ctx => [ctx.authStatus]);
+  if (authStatus === "authenticated") return <>{children}</>;
+  return (
+    <main className="mx-auto max-w-[480px] px-4 pb-16">
+      <div className="frosted overflow-hidden">
+        <SnowyScene height={120} snowman />
+        <div className="member-area">
+          {authStatus === "configuring" ? (
+            <p role="status" className="p-8 text-center text-slate">
+              Checking your sign-in…
+            </p>
+          ) : (
+            <Authenticator loginMechanisms={["email"]} signUpAttributes={["email"]} components={components} />
+          )}
+        </div>
+      </div>
+    </main>
   );
 }

@@ -1,5 +1,9 @@
-import Screen from "@/components/Screen";
+import Screen, { PageTitle } from "@/components/Screen";
 
 export default function Page() {
-  return <Screen title="Draw rules"><p className="text-slate">The organiser can set pairs who should never draw each other.</p></Screen>;
+  return (
+    <Screen>
+      <PageTitle title="Draw rules" subtitle="Coming in the next update." />
+    </Screen>
+  );
 }
