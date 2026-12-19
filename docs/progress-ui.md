@@ -16,11 +16,13 @@ Owner: UI agent, branch `ui`. Newest entries at the top.
 | 8 | Members (+ organiser remove, member leave) | `/g/[id]/members` | live | done |
 | 9 | Giftee reveal, wishes, address, checklist, gift status, notice | `/g/[id]/giftee` | live | done |
 | 10 | My groups (+ open an invite code) | `/groups` | live | done |
-| 11 | Reveal day + gift received | `/g/[id]/reveal` | revealSanta mock, markGiftReceived live | done |
+| 11 | Reveal day + gift received | `/g/[id]/reveal` | live | done |
 
 "Live" means the screen's operations call the API; verified against the mock in the browser and by typecheck against the deployed schema. Not yet verified end to end with a signed-in account on the deployed site (needs a test login).
 
 ## Milestone 2: screens 5–9 and 11 (Sat 19 Dec, night)
+
+- All 28 operations the UI uses are now live (api.md marks phase D live on main too); the mock remains for previews (`NEXT_PUBLIC_API_MODE=mock`).
 
 - Wishes: ranked cards (max 3), add/edit/remove, 0/100 counter, live over-budget warning ("Group budget: up to ₹X"), store links (https added if missing, http refused), "Your Santa is on it!" lock, list re-read after every save (wish ids change). Budget vote chips + custom amount. Ship groups: address form, no phone, privacy note.
 - Rules: two pickers, "Can't draw each other" switch, list with remove.

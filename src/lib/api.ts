@@ -9,7 +9,7 @@ import { live } from "./live";
 import { mock } from "./mock";
 import type { OperationName, Operations } from "./types";
 
-// Phases A, B and C are live on main (docs/api.md, Sat 19 Dec). Phase D (reveal, questions) is "implemented": still mock.
+// Every operation is live on main (docs/api.md, Sat 19 Dec, Hosting job 8). Flip one back to false to fall back to the mock.
 export const LIVE: Record<OperationName, boolean> = {
   createGroup: true,
   getGroup: true,
@@ -35,10 +35,10 @@ export const LIVE: Record<OperationName, boolean> = {
   removeMember: true,
   updateGiftStatus: true,
   markGiftReceived: true,
-  revealSanta: false,
-  listQuestions: false,
-  askQuestion: false,
-  answerQuestion: false,
+  revealSanta: true,
+  listQuestions: true,
+  askQuestion: true,
+  answerQuestion: true,
 };
 
 const MODE = process.env.NEXT_PUBLIC_API_MODE;
