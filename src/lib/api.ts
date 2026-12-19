@@ -9,7 +9,7 @@ import { live } from "./live";
 import { mock } from "./mock";
 import type { OperationName, Operations } from "./types";
 
-// Phase A is live on main (docs/api.md, Sat 19 Dec). Phases B-D are "implemented"/"stub" there: still mock.
+// Phases A, B and C are live on main (docs/api.md, Sat 19 Dec). Phase D (reveal, questions) is "implemented": still mock.
 export const LIVE: Record<OperationName, boolean> = {
   createGroup: true,
   getGroup: true,
@@ -29,12 +29,12 @@ export const LIVE: Record<OperationName, boolean> = {
   addExclusion: true,
   removeExclusion: true,
   listExclusions: true,
-  leaveGroup: false,
-  runDraw: false,
-  myGiftee: false,
-  removeMember: false,
-  updateGiftStatus: false,
-  markGiftReceived: false,
+  leaveGroup: true,
+  runDraw: true,
+  myGiftee: true,
+  removeMember: true,
+  updateGiftStatus: true,
+  markGiftReceived: true,
   revealSanta: false,
   listQuestions: false,
   askQuestion: false,

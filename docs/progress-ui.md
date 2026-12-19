@@ -14,7 +14,7 @@ Owner: UI agent, branch `ui`. Newest entries at the top.
 - Shell: header (logo, "Let it snow" switch, settings menu), snowfall behind content, group bottom nav (phones) / top tabs (desktop), frosted cards, pill buttons, fields, confirm dialog, snowy skeletons, empty and error states.
 - Screens: 1 Landing, 2 Create group (+ invite link with Copy and WhatsApp), 3 Join, 4 Group home, 10 My groups.
 
-**Live vs mock:** after rebasing on main, the 18 phase-A operations api.md marks "live on main" are switched to live (groups, invites, members, names, wishes, address, budget vote, rules). runDraw, myGiftee, gift status and reveal stay mock until api.md marks them live. So on the deployed site, screens 1–4 and 10 read and write real data; the draw button still uses the mock.
+**Live vs mock:** after rebasing on main, the 24 operations api.md marks "live on main" (phases A, B and C: groups, invites, members, names, wishes, address, budget vote, rules, draw, my giftee, gift status, received, leave, remove) are switched to live. Phase D (revealSanta, questions) is "implemented" there and stays mock until it is marked live.
 
 **Screenshots reviewed** (390 px and 1280 px): landing, my groups, create group, group home (open as organiser; drawn as member), join. Fixed: scene art colliding with headings on phones (headings now sit above the band); tree scale on tall bands.
 
