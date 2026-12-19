@@ -280,3 +280,7 @@ The biggest risk is scope, not technology: until milestone 4 is done, nobody wor
 - [Amazon help: Create and add items to your Gift List](https://digprjsurvey.amazon.com/csad/help/node/G3KUTFU94MXV4KSF) — buyers see city and country only
 - [esports.gg on Amazon list address change](https://esports.gg/news/streamers/your-amazon-wishlist-could-expose-your-address-starting-march-25) — third-party sellers receive the address
 - [Amazon Business Ordering API overview](https://docs.business.amazon.com/docs/placing-an-order) — ordering needs business onboarding
+
+## Backend implementation notes
+
+Six routers handle groups, wishlists and addresses, preferences, exchange, delivery and questions. See docs/api.md for payloads. The Group table also stores invite#code pointers, conditionally inserted alongside the group and organiser. Only the authenticated invite preview and join operations resolve these keys. Member lists expose routing IDs to organisers only. Every writer advances the group version in a transaction, including votes and changes to membership, addresses and wishes. Wish edits issue fresh opaque IDs so a stale purchase cannot lock the revised item.

@@ -1,6 +1,6 @@
 import { DynamoDBClient, GetItemCommand, QueryCommand, TransactWriteItemsCommand,
   type AttributeValue, type TransactWriteItem } from "@aws-sdk/client-dynamodb";
-import type { Group, Membership, BudgetVote, Wish, Assignment, Exclusion, DeliveryAddress, Question } from "../../data/tables";
+import type { Group, Membership, BudgetVote, Wish, Assignment, Exclusion, DeliveryAddress, Question } from "../../data/tables.ts";
 
 export type Tables = { Group: Group; Membership: Membership; BudgetVote: BudgetVote;
   Wish: Wish; Assignment: Assignment; Exclusion: Exclusion; DeliveryAddress: DeliveryAddress; Question: Question };
@@ -52,13 +52,18 @@ export async function rows<T extends Exclude<Table, "Group">>(table: T, value: s
   return result;
 }
 
-export type Write = TransactWriteItem;
-export function put<T extends Table>(table: T, item: Tables[T], condition?: string): Write {
-  return { Put: { TableName: name(table), Item: encode(item), ConditionExpression: condition } };
+function guard(condition?: string) {
+  return { ConditionExpression: condition, ExpressionAttributeValues:
+    condition?.includes(":free") ? encode({":free":false}) : undefined };
 }
 
-export function del(table: Exclude<Table, "Group">, gid: string, id: string): Write {
-  return { Delete: { TableName: name(table), Key: key(table, gid, id) } };
+export type Write = TransactWriteItem;
+export function put<T extends Table>(table: T, item: Tables[T], condition?: string): Write {
+  return { Put: { TableName: name(table), Item: encode(item), ...guard(condition) } };
+}
+
+export function del(table: Exclude<Table, "Group">, gid: string, id: string, condition?: string): Write {
+  return { Delete: { ...guard(condition), TableName: name(table), Key: key(table, gid, id) } };
 }
 
 // The group is the serialization point. All writers must use the same version check.
@@ -92,4 +97,15 @@ export function conflict(e: unknown) {
   const reasons = (e as { CancellationReasons?: { Code?: string }[] }).CancellationReasons;
   return reasons?.some(r => ["ConditionalCheckFailed","TransactionConflict"].includes(r.Code ?? "")) ??
     /ConditionalCheckFailed|TransactionConflict/.test(e.message);
+}
+
+// A reserved Group key avoids a scan or eventually consistent invite index.
+export function reserve(code: string, groupId: string): Write {
+  return { Put: { TableName: name("Group"), Item: encode({ id: "invite#" + code, groupId }),
+    ConditionExpression: "attribute_not_exists(id)" } };
+}
+
+export async function resolveInvite(code: string) {
+  const r = await db.send(new GetItemCommand({ TableName: name("Group"), Key: key("Group", "invite#" + code), ConsistentRead: true }));
+  return r.Item?.groupId?.S;
 }

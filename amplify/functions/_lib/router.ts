@@ -1,17 +1,24 @@
-import { operationInputs } from "../../../shared/schemas";
-import { get, conflict } from "./db";
-import { active, authorize, check, Failure, type Op } from "./policy";
+import { operationInputs } from "../../../shared/schemas.ts";
+import { actions } from "./actions.ts";
+import { entry } from "./groups.ts";
+import { get, conflict } from "./db.ts";
+import { active, authorize, check, Failure, type Op } from "./policy.ts";
 
 type Event = { identity?: { sub?: string }; info?: { fieldName?: string }; arguments: unknown };
 export type Input = { [K in Op]: { op: K; args: ReturnType<typeof operationInputs[K]["parse"]> } }[Op];
 
 async function dispatch(input: Input, sub: string) {
   const { op, args } = input;
-  if (!("groupId" in args)) throw new Failure("NOT_IMPLEMENTED");
-  const member = active(await get("Membership", args.groupId, sub));
-  const group = authorize(op, await get("Group", args.groupId), member.userId);
+  switch (input.op) {
+    case "createGroup": case "listMyGroups": case "joinGroup": case "getGroupByInvite": return entry(input,sub);
+  }
+  check("groupId" in args);
+  active(await get("Membership",args.groupId,sub));
+  const group = authorize(op, await get("Group",args.groupId),sub);
+  // Anchor the membership check to the version that the write will condition on.
+  const member = active(await get("Membership",args.groupId,sub));
   check(group.id === args.groupId, "GROUP_NOT_FOUND");
-  throw new Failure("NOT_IMPLEMENTED");
+  return actions(input,group,member);
 }
 
 export function router(fields: readonly Op[]) {
@@ -29,7 +36,7 @@ export function router(fields: readonly Op[]) {
           const data = await dispatch(input, sub);
           return { code: null, message: null, data };
         } catch (e) {
-          if (!conflict(e)) throw e;
+          if (!conflict(e) && !(e instanceof Failure && e.code==="CONFLICT")) throw e;
           if (attempt === 3) throw new Failure("CONFLICT");
           await new Promise(resolve => setTimeout(resolve, (25 + Math.random() * 75) * 2 ** attempt));
         }

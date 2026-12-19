@@ -12,7 +12,7 @@ export type Group = z.infer<typeof groupCreationSchema> & {
   budgetInr?: number;
   inviteCode: string;
   version: number;
-  drawId?: string;
+  drawId?: string; drawRequestId?: string;
 };
 type MemberKey = { groupId: string; userId: string };
 export type Membership = MemberKey & {
@@ -21,7 +21,7 @@ export type Membership = MemberKey & {
   giftReceived: boolean;
 };
 export type Wish = MemberKey & z.infer<ReturnType<typeof wishSchema>> & {
-  "userId#rank": string;
+  "userId#rank": string; id: string;
   productId?: string;
   lockedBySanta: boolean;
 };
@@ -32,7 +32,7 @@ export type Exclusion = Pair & { "giverId#receiverId": string; bothWays: boolean
 export type Assignment = Pair & {
   drawId: string;
   giftStatus: "ASSIGNED" | "BOUGHT" | "SENT";
-  chosenWishId?: string;
+  chosenWishId?: string; notice?: string;
 };
 // TODO (Should-have): implement anonymous messages after the core exchange works.
 export type Question = Pair & {

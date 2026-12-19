@@ -31,9 +31,26 @@ function grant(router: keyof typeof functions, permissions: Permissions) {
 }
 
 const read: Permissions = { Group: ["GetItem"], Membership: ["GetItem"] };
-grant("groups", read);
-grant("wishlist", read);
-grant("preferences", read);
-grant("exchange", read);
+const write: Permissions = { ...read, Group: ["GetItem","UpdateItem"] };
+grant("groups", {
+  Group: ["GetItem","PutItem","UpdateItem"], Membership: ["GetItem","Query","PutItem"],
+});
+backend.groups.resources.lambda.addToRolePolicy(new PolicyStatement({
+  actions: ["dynamodb:Query"], resources: [tables.Membership.tableArn + "/index/byUser"],
+}));
+grant("wishlist", {
+  ...write, Wish: ["GetItem","PutItem","DeleteItem"], DeliveryAddress: ["GetItem","PutItem"],
+  Assignment: ["Query"],
+});
+grant("preferences", {
+  ...write, BudgetVote: ["Query","PutItem"], Exclusion: ["Query","PutItem","DeleteItem"],
+});
+grant("exchange", {
+  ...write, Membership: ["GetItem","PutItem"], BudgetVote: ["DeleteItem"],
+  DeliveryAddress: ["DeleteItem"], Wish: ["DeleteItem"],
+});
 grant("delivery", read);
 grant("messages", read);
+if (backend.groups.resources.lambda.stack.node.tryGetContext("amplify-backend-type")==="sandbox") {
+  backend.addOutput({custom:{sandboxIdentifier:backend.groups.resources.lambda.stack.stackName}});
+}

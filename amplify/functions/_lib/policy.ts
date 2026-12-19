@@ -1,5 +1,5 @@
-import type { Membership, Group } from "../../data/tables";
-import type { operationInputs } from "../../../shared/schemas";
+import type { Membership, Group } from "../../data/tables.ts";
+import type { operationInputs } from "../../../shared/schemas.ts";
 
 export type Op = keyof typeof operationInputs;
 export type Code = "NOT_SIGNED_IN" | "NOT_MEMBER" | "NOT_ORGANISER" | "GROUP_NOT_FOUND"
@@ -30,4 +30,32 @@ export function authorize(op: Op, group: Group | undefined, sub: string) {
     check(group.organiserId === sub, "NOT_ORGANISER");
   }
   return group;
+}
+
+export function open(group: Group, now = Date.now()) {
+  check(group.status === "OPEN" && Date.parse(group.lockAt) > now, "GROUP_LOCKED");
+}
+
+export function publicGroup(g: Group, m: Membership) {
+  const { id, name, organiserId, inviteCode, status, budgetInr, budgetMinInr,
+    budgetMaxInr, lockAt, revealAt, exchangeMode } = g;
+  return { id, name, organiserId, inviteCode, status, budgetInr: budgetInr ?? null,
+    budgetMinInr, budgetMaxInr, lockAt, revealAt, exchangeMode,
+    isOrganiser: m.userId === organiserId, giftReceived: m.giftReceived };
+}
+
+export function visibleMember(m: Membership, organiser: boolean) {
+  return { displayName: m.displayName, status: m.status, ...(organiser ? {userId:m.userId} : {}) };
+}
+
+export function eligible(price: number, g: Group) {
+  check(price <= (g.budgetInr ?? g.budgetMaxInr), "OVER_BUDGET");
+}
+
+export function expiry(revealAt: string) {
+  return Math.floor(Date.parse(revealAt) / 1000) + 7 * 86400;
+}
+
+export function capacity(count: number) {
+  check(count < 50, "GROUP_FULL");
 }
