@@ -1,29 +1,117 @@
+/* Cognito sign-in (Amplify Authenticator) in the First Snow theme. Scoped to .member-area. */
 .member-area [data-amplify-authenticator] {
   --amplify-components-authenticator-router-border-width: 0;
   --amplify-components-authenticator-router-box-shadow: none;
   --amplify-components-authenticator-router-background-color: transparent;
   --amplify-components-authenticator-container-width-max: 100%;
+  --amplify-components-authenticator-form-padding: 1.25rem 1.5rem 1.75rem;
   --amplify-colors-brand-primary-10: var(--color-ice-100);
-  --amplify-colors-brand-primary-40: var(--color-sky);
   --amplify-colors-brand-primary-80: var(--color-glacier);
   --amplify-colors-brand-primary-90: var(--color-glacier-deep);
   --amplify-colors-brand-primary-100: var(--color-glacier-deep);
   --amplify-colors-font-primary: var(--color-midnight);
   --amplify-colors-font-secondary: var(--color-slate);
   --amplify-colors-font-interactive: var(--color-glacier);
-  --amplify-components-fieldcontrol-border-radius: 16px;
-  --amplify-components-fieldcontrol-border-color: var(--color-ice-200);
-  --amplify-components-fieldcontrol-focus-border-color: var(--color-glacier);
-  --amplify-components-button-primary-background-color: var(--color-glacier);
-  --amplify-components-button-primary-hover-background-color: var(--color-glacier-deep);
-  --amplify-components-button-border-radius: 9999px;
-  --amplify-components-tabs-item-active-color: var(--color-glacier);
-  --amplify-components-tabs-item-active-border-color: var(--color-glacier);
-  --amplify-components-tabs-item-color: var(--color-slate);
+  --amplify-colors-font-error: var(--color-berry);
+  --amplify-colors-border-primary: var(--color-ice-200);
+  --amplify-colors-border-focus: var(--color-glacier);
   --amplify-fonts-default-variable: var(--font-nunito);
   --amplify-fonts-default-static: var(--font-nunito);
+  font-family: var(--font-sans);
 }
-.member-area [data-amplify-router] { background: transparent; }
-.member-area [data-amplify-authenticator] :is(input, button, a) { min-height: 44px; min-width: 44px; }
-.member-area [data-amplify-authenticator] .amplify-button--primary { min-height: 48px; font-weight: 700; }
-.member-area [data-amplify-authenticator] :focus-visible { outline: 3px solid var(--color-glacier); outline-offset: 2px; box-shadow: none; }
+.member-area [data-amplify-router] { background: transparent; border: 0; box-shadow: none; }
+
+/* Sign in / Create account as a pill segmented control */
+.member-area .amplify-tabs__list {
+  margin: 0 1.5rem;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--color-ice-200);
+  border-radius: 9999px;
+  background: var(--color-frost);
+}
+.member-area .amplify-tabs__item {
+  min-height: 44px;
+  border: 0;
+  border-radius: 9999px;
+  color: var(--color-slate);
+  font-weight: 700;
+  font-size: 15px;
+  background: transparent;
+}
+.member-area .amplify-tabs__item:hover { color: var(--color-midnight); background: var(--color-ice-100); }
+.member-area .amplify-tabs__item--active,
+.member-area .amplify-tabs__item--active:hover { color: #fff; background: var(--color-glacier); border: 0; }
+
+/* Labels above inputs, 48px inputs, 16px corners, Ice borders */
+.member-area .amplify-label { color: var(--color-midnight); font-weight: 700; font-size: 15px; }
+.member-area .amplify-field-group__control,
+.member-area .amplify-input {
+  min-height: 48px;
+  border: 1.5px solid var(--color-ice-200);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-midnight);
+  font-size: 16px;
+  box-shadow: none;
+}
+.member-area .amplify-input::placeholder { color: var(--color-slate); opacity: 0.8; }
+.member-area .amplify-field-group__control:focus,
+.member-area .amplify-input:focus { border-color: var(--color-glacier); box-shadow: none; }
+/* Password: the input and the show-password button read as one field */
+.member-area .amplify-field-group:has(.amplify-field-group__outer-end) .amplify-field-group__field-wrapper .amplify-input {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right-width: 0;
+}
+.member-area .amplify-field-group__outer-end .amplify-field-group__control {
+  min-height: 48px;
+  border: 1.5px solid var(--color-ice-200);
+  border-left-width: 0;
+  border-radius: 0 16px 16px 0;
+  background: #fff;
+  color: var(--color-glacier);
+}
+.member-area .amplify-field-group__outer-end .amplify-field-group__control:hover { background: var(--color-frost); }
+.member-area .amplify-field-group:focus-within .amplify-input,
+.member-area .amplify-field-group:focus-within .amplify-field-group__outer-end .amplify-field-group__control { border-color: var(--color-glacier); }
+.member-area .amplify-field__error-message,
+.member-area .amplify-text--error { color: var(--color-berry); font-weight: 700; font-size: 13px; }
+.member-area .amplify-field-group__control[aria-invalid="true"] { border-color: var(--color-berry); }
+
+/* Pill buttons */
+.member-area .amplify-button { min-height: 44px; min-width: 44px; font-weight: 700; }
+.member-area .amplify-button--primary {
+  min-height: 48px;
+  border-radius: 9999px;
+  border: 0;
+  background-color: var(--color-glacier);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 50%);
+  box-shadow: 0 6px 16px rgba(29, 111, 184, 0.28);
+  color: #fff;
+  font-size: 15px;
+}
+.member-area .amplify-button--primary:hover { background-color: var(--color-glacier-deep); }
+.member-area .amplify-button--link {
+  border-radius: 9999px;
+  color: var(--color-glacier);
+  font-size: 15px;
+}
+.member-area .amplify-button--link:hover { background: var(--color-ice-100); color: var(--color-glacier-deep); }
+.member-area .amplify-button--default {
+  border-radius: 9999px;
+  border: 1px solid var(--color-ice-200);
+  color: var(--color-glacier);
+  background: #fff;
+}
+
+/* Headings on the confirm-code and reset screens */
+.member-area .amplify-heading { font-family: var(--font-display); font-weight: 600; color: var(--color-midnight); }
+.member-area .amplify-alert { border-radius: 16px; }
+.member-area .amplify-alert--error { background: rgb(198 40 57 / 0.08); color: var(--color-berry); }
+
+.member-area [data-amplify-authenticator] :focus-visible {
+  outline: 3px solid var(--color-glacier);
+  outline-offset: 2px;
+  box-shadow: none;
+}

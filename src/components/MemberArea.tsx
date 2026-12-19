@@ -1,6 +1,7 @@
 "use client";
 
 import { Authenticator, useAuthenticator } from "@aws-amplify/ui-react";
+import { I18n } from "aws-amplify/utils";
 import "@aws-amplify/ui-react/styles.css";
 import type { ReactNode } from "react";
 import { configureAmplify } from "@/lib/amplify";
@@ -10,12 +11,38 @@ import { SnowyScene } from "./art";
 
 configureAmplify();
 
+// Sentence case and warmer words for the Amplify sign-in screens (theme.md: sentence case everywhere).
+I18n.putVocabulariesForLanguage("en", {
+  "Sign In": "Sign in",
+  "Sign in": "Sign in",
+  "Create Account": "Create account",
+  "Enter your Email": "you@example.com",
+  "Enter your email": "you@example.com",
+  "Enter your Password": "Your password",
+  "Enter your password": "Your password",
+  "Confirm Password": "Confirm password",
+  "Please confirm your Password": "Type your password again",
+  "Forgot your password?": "Forgot your password?",
+  "Reset Password": "Reset your password",
+  "Send code": "Send code",
+  "Back to Sign In": "Back to sign in",
+  "Confirm Sign Up": "Confirm your email",
+  "Confirmation Code": "Code from your email",
+  "Enter your code": "6-digit code",
+  "Resend Code": "Send a new code",
+  "Incorrect username or password.": "That email and password don't match. Try again.",
+  "User does not exist.": "That email and password don't match. Try again.",
+  "User already exists": "There's already an account with this email. Try signing in.",
+  "Your passwords must match": "The two passwords don't match.",
+});
+I18n.setLanguage("en");
+
 const components = {
   Header() {
     return (
       <div className="px-6 pt-6 text-center">
-        <h1 className="font-display text-[28px] leading-[34px] font-semibold">Welcome in from the cold</h1>
-        <p className="mt-1 text-slate">Sign in with your email, or create an account in a minute.</p>
+        <h1 className="font-display text-[28px] leading-[34px] font-semibold text-balance">Welcome in from the cold</h1>
+        <p className="mt-1 mb-2 text-balance text-slate">Sign in with your email, or create an account in a minute.</p>
       </div>
     );
   },

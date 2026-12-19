@@ -1,6 +1,13 @@
 # UI progress
 
-Owner: UI agent, branch `ui`. Newest entries at the top.
+Owner: UI agent, local branch `ui`, published to `main` only (rebase first, never force). Newest entries at the top.
+
+## Sun 20 Dec, early morning: sign-in and reduced motion
+
+- Sign-in (Cognito Authenticator) restyled to the theme: pill segmented tabs, 48 px inputs with Ice borders and 16 px corners, password field and show-password button as one field, pill buttons, Berry error alert, sentence-case copy and kinder messages through Amplify I18n vocabularies. Screenshots reviewed at 390 and 1280: sign in, create account, wrong password.
+- Reduced-motion reveal: now one 200 ms fade to the open card (the closed box used to fade out first, making two fades). No wiggle, ribbon, lid, rays rotation or confetti. Screenshots reviewed at 0, 120 and 500 ms.
+- `isMe`: the UI already reads `Member.isMe` (members list "(you)", settings name prefill); it works as soon as the backend returns it.
+- Next: end-to-end demo path with Playwright against the backend sandbox once test users are ready.
 
 ## Screens
 

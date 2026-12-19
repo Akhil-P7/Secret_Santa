@@ -182,7 +182,7 @@ export default function GiftReveal({
           <motion.div
             key="closed"
             className="flex flex-col items-center gap-4"
-            exit={{ opacity: 0, transition: { duration: reduce ? 0.2 : 0.15 } }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
           >
             <button
               type="button"
