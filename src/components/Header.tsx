@@ -183,7 +183,7 @@ export default function Header() {
           <Link href="/" className="flex min-h-11 items-center gap-2 rounded-full pr-2 text-midnight">
             <GiftBox size={30} />
             <span className="font-display text-[17px] leading-[19px] font-semibold sm:text-lg">
-              Secret Santa,<span className="block italic text-glacier sm:inline"> Sorted</span>
+              Who’s My<span className="block italic text-glacier sm:inline"> Santa?</span>
             </span>
           </Link>
           <div className="flex items-center gap-2">

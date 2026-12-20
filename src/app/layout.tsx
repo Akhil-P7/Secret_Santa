@@ -5,8 +5,10 @@ import Header from "@/components/Header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Secret Santa, Sorted",
+  title: "Who’s My Santa?",
+  applicationName: "Who’s My Santa?",
   description: "A fair, private Secret Santa for friends in different cities.",
+  openGraph: { siteName: "Who’s My Santa?", title: "Who’s My Santa?", description: "A fair, private Secret Santa for friends in different cities." },
 };
 
 export const viewport: Viewport = { themeColor: "#f4f9fe", width: "device-width", initialScale: 1 };

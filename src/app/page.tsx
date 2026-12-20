@@ -21,8 +21,8 @@ export default function Landing() {
         <div className="flex flex-col items-center px-6 pt-8 text-center sm:pt-12">
           <GiftBox size={64} />
           <h1 id="hero-title" className="mt-3 font-display text-[44px] leading-[48px] font-semibold tracking-tight text-midnight sm:text-[64px] sm:leading-[68px]">
-            Secret Santa,
-            <span className="block italic text-glacier">Sorted</span>
+            Who’s My
+            <span className="block italic text-glacier">Santa?</span>
           </h1>
           <p className="mt-3 max-w-[30ch] text-[17px] leading-6 text-midnight text-balance sm:text-lg">
             A fair, private gift swap for friends in different cities.

@@ -2,6 +2,10 @@
 
 Owner: UI agent, local branch `ui`, published to `main` only (rebase first, never force). Newest entries at the top.
 
+## Sun 20 Dec: display name is now “Who’s My Santa?”
+
+Text only: browser title and metadata (title, application name, Open Graph site name), the header wordmark (“Who’s My / *Santa?*” on phones, one line on desktop), the landing hero and the docs/theme.md heading. The sign-in screen carries the name through the header wordmark and the tab title; its own copy never named the product. The repo, package name, Amplify app, routes, AWS resources and code identifiers are unchanged. There is no README.md on main, so there were no README headings to change. Checked at 390 × 844: the hero title is two lines, Get started ends at 411 px and the hero at 578 px, so it all still fits on the first screen; 1280 px also checked.
+
 ## Sun 20 Dec, 02:45 IST: polish pass at 390 px (demo-path order)
 
 Reviewed live at 390 px (and 1280 px for the changed screens): landing, sign-in, create group, invite, group home, my wishes, rules, members, my giftee, reveal day, my groups.
